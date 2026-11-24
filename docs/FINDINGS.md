@@ -30,15 +30,18 @@ mention is not exposed on the A22.
 |---|---|---|---|---|
 | v6-rc2 | 54.5, 55.6 | 950 / 98% | 17.15, 16.81 | 0 |
 | **StevenMXZ R3** | **59.7, 60.0** | 950 / 89–91% | **14.21, 14.40** | 0 |
-| Rutabaga 26.10.30 | 47.6 (a 2nd run was disturbed by a camera bump, a 3rd ran at a capped 684 MHz) | 950 / 99% | 19.75 | 0 |
+| Rutabaga 26.10.30 | 47.6 (a 2nd run was disturbed by a camera bump, a 3rd ran at 2% battery, capped at 684 MHz) | 950 / 99% | 19.75 | 0 |
 | Rutabaga 26.10.22 | 48.0, 47.6 | 950 / 99% | 19.55, 19.73 | 0 |
 
 - **R3 needs about 15% less GPU work than v6-rc2** and reaches the 60 FPS target with GPU to
   spare. Same picture, no flicker.
 - **Rutabaga is the slowest here**: about 13% fewer FPS and 15% more GPU work than v6-rc2.
-- **BOTW** (1X) can't rank them. Its FPS changed from load to load (30 vs 22 with the same driver,
-  with different weather at the same save) while the GPU sat near idle. GPU work per frame was
-  close for all four (14.7–16.4).
+- **BOTW** (1X) can't rank them from this batch. Bypass charging stopped at about 23:00 and the
+  battery drained from 21% to 1% during the batch (noticed afterwards in the cooldown logs). BOTW
+  dropped from 29.5 to about 22 FPS for every driver from the 4% mark on, with the GPU near idle,
+  which fits Android's low-battery CPU limits. GPU work per frame was close for all four (14.7–16.4).
+  The Odyssey 2X rounds above ran between 21% and 6%, stayed at the full 950 MHz and agree
+  between rounds.
 
 **Why R3 is faster: compression on "mutable" images.** For the A22, R3 changes three things over
 upstream: UBWC screen buffers (like our 0005), gralloc fixes, and *"keep UBWC on mutable
@@ -52,15 +55,15 @@ Experimental patch `patches-exp/0007` (own implementation, A22 only, `TU_MUTABLE
 `debug.mesa.tu.mutable.ubwc=0` turns it off) keeps tiling and compression on such images unless
 a format list asks for a swizzled view or an R8G8↔R16 reinterpretation. It fires in Odyssey (log
 line `RPG2: kept UBWC on mutable image 1280x720 R8G8B8A8_UNORM (fmt list missing)`), the picture
-is correct and there's no flicker. **But the one comparison pair ran with the GPU capped at
-684 MHz** (the G2 then dropped off adb, likely low battery or power saving):
+is correct and there's no flicker. **But the one comparison pair ran at 1% battery with the GPU
+capped at 684 MHz** (the G2 shut down right after):
 
 | at 684 MHz | FPS | GPU work / frame |
 |---|---|---|
 | v6-rc2 | 47.9 | 14.01 |
 | v6-rc2 + 0007 | 48.4 | 13.86 |
 
-That's only about 1%, so it's **inconclusive** whether 0007 explains R3's lead. GPU work per frame
+Measured under those conditions it's **untested**, not "+1%"; whether 0007 explains R3's lead is open. GPU work per frame
 also isn't comparable across clocks (v6-rc2 reads 17.0 at 950 MHz but 14.0 at 684 MHz).
 **Still to do:** one pair at full clock (on the charger). If 0007 matches R3 there and play-tests
 clean, it becomes a candidate for v6.
