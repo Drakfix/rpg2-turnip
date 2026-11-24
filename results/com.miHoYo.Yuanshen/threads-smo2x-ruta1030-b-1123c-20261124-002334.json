@@ -1,0 +1,22 @@
+{
+ "label": "smo2x-ruta1030-b-1123c",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 68.76666666666667,
+  "VulkanWorker": 50.833333333333336,
+  "CPUCore_0": 32.333333333333336,
+  "CPUCore_1": 12.366666666666667,
+  "CPUCore_2": 4.333333333333333,
+  "DSP_AudioRender": 4.166666666666666,
+  "AudioTrack": 2.9333333333333336,
+  "GPUFencingThrea": 2.3666666666666667,
+  "HostTiming": 2.233333333333333,
+  "AudioRenderSyst": 2.0666666666666664,
+  "audio": 1.8,
+  "CPUCore_3": 1.633333333333333,
+  "nvservices": 1.5666666666666664,
+  "miHoYo.Yuanshen": 1.3,
+  "NativeEmulation": 1.1666666666666667
+ }
+}

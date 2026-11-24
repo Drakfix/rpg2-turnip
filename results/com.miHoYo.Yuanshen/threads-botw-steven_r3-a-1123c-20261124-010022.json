@@ -1,0 +1,20 @@
+{
+ "label": "botw-steven_r3-a-1123c",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 79.46666666666665,
+  "VulkanWorker": 43.96666666666667,
+  "CPUCore_2": 36.03333333333333,
+  "CPUCore_1": 28.133333333333336,
+  "CPUCore_0": 27.66666666666667,
+  "HostTiming": 20.23333333333333,
+  "DSP_AudioRender": 4.166666666666667,
+  "GPUFencingThrea": 3.9333333333333336,
+  "AudioTrack": 2.3333333333333335,
+  "audio": 2.1666666666666665,
+  "AudioRenderSyst": 2.0,
+  "NativeEmulation": 1.7333333333333334,
+  "miHoYo.Yuanshen": 1.0
+ }
+}

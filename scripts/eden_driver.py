@@ -29,11 +29,16 @@ DRIVERS = {
     "v6rc1": r"v6rc[1lI]",                       # v5 + 0005 on by default
     "v6rc2": r"v6rc2",                            # v6-rc1 patches on Mesa main ade68f7f4f
     "v6gm": r"v6g[mn]",                           # v6rc2 + patch 0006 (structural GMEM rule)
+    "v6mu": r"v6m[uv]",                           # v6rc2 + patch 0007 (UBWC on mutable images)
     "t30": r"T30",
     # Third-party builds studied 2026-11-20 (credit: their authors; see docs/FINDINGS.md)
     "turnipz": r"TurnipZ",                        # AlexSanz0902, TurnipZ 0.4.0
     "steven_r2": r"27\.0\.[0O]-R2",               # StevenMXZ, Turnip v27.0.0-R2
     "balemuni": r"apex-v2",                       # Balemuni, Apex Universal V2
+    # Studied 2026-11-23
+    "steven_r3": r"27\.[0O]\.[0O]-R3",               # StevenMXZ, Turnip v27.0.0-R3 (unified A6xx/A7xx/A8xx)
+    "ruta1030": r"Rutabaga-26\.10\.3[0O]",        # GameHub Rutabaga 26.10.30, repack by The412Banner
+    "ruta1022": r"Rutabaga-26\.10\.22",           # GameHub Rutabaga 26.10.22, repack by The412Banner
 }
 SAFE_Y = (230, 800)             # below the title bar, above the Fetch/Install buttons
 

@@ -11,6 +11,64 @@ Newest first. Raw runs are in [`results/`](../results).
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
 
+## 2026-11-24: StevenMXZ Turnip v27.0.0-R3 and GameHub "Rutabaga" vs v6-rc2
+
+Two newer community drivers, recommended elsewhere as good for Windows emulation (credits below):
+
+| Driver | Source | Mesa | Extensions vs v6-rc2 (174) |
+|---|---|---|---|
+| Turnip v27.0.0-R3 (StevenMXZ) | [Adreno-Tools-Drivers](https://github.com/StevenMXZ/Adreno-Tools-Drivers) release v40 (2026-11-23), unified A6xx/A7xx/A8xx build | 27.0-devel `c5ef4bdfab` | same 174 |
+| Rutabaga 26.10.30 / 26.10.22 | GameHub's Turnip, repackaged by The412Banner ([Nightlies](https://github.com/The412Banner/Nightlies/releases/tag/rutabaga-drivers)); no source published | 26.3-devel (`6e2cf3d72b` for 26.10.22) | 172 / 171: lacks conservative rasterization, HDR metadata, shader maximal reconvergence, quad control, QCOM rotated copy, VALVE BDA alignment; adds depth range unrestricted, frame boundary, pipeline robustness (+ external memory host on 26.10.30) |
+
+All three pass the smoke tests. All three still use upstream's sin/cos range reduction (error 0.61 at
+1e7; patch 0002 removes it). The `VK_EXT_device_generated_commands` that the 26.10.30 notes
+mention is not exposed on the A22.
+
+**Super Mario Odyssey, Eden, 2X** (GPU-limited, two rounds, cooldown before every run):
+
+| Driver | FPS | GPU MHz / busy | GPU work / frame | flashes |
+|---|---|---|---|---|
+| v6-rc2 | 54.5, 55.6 | 950 / 98% | 17.15, 16.81 | 0 |
+| **StevenMXZ R3** | **59.7, 60.0** | 950 / 89–91% | **14.21, 14.40** | 0 |
+| Rutabaga 26.10.30 | 47.6 (a 2nd run was disturbed by a camera bump, a 3rd ran at a capped 684 MHz) | 950 / 99% | 19.75 | 0 |
+| Rutabaga 26.10.22 | 48.0, 47.6 | 950 / 99% | 19.55, 19.73 | 0 |
+
+- **R3 needs about 15% less GPU work than v6-rc2** and reaches the 60 FPS target with GPU to
+  spare. Same picture, no flicker.
+- **Rutabaga is the slowest here**: about 13% fewer FPS and 15% more GPU work than v6-rc2.
+- **BOTW** (1X) can't rank them. Its FPS changed from load to load (30 vs 22 with the same driver,
+  with different weather at the same save) while the GPU sat near idle. GPU work per frame was
+  close for all four (14.7–16.4).
+
+**Why R3 is faster: compression on "mutable" images.** For the A22, R3 changes three things over
+upstream: UBWC screen buffers (like our 0005), gralloc fixes, and *"keep UBWC on mutable
+images"* (ported by StevenMXZ from Vauzi-17's Turnip-Z). Upstream only keeps compression on
+mutable-format images on A7xx gen3 chips (`ubwc_all_formats_compatible`). On gen2 (the A22) it
+drops compression, and when the app gives no format list it also drops tiling (fully linear). The
+device log confirms Eden hits exactly this case: its render targets are mutable `R8G8B8A8_UNORM`
+images with **no format list**.
+
+Experimental patch `patches-exp/0007` (own implementation, A22 only, `TU_MUTABLE_UBWC=0` /
+`debug.mesa.tu.mutable.ubwc=0` turns it off) keeps tiling and compression on such images unless
+a format list asks for a swizzled view or an R8G8↔R16 reinterpretation. It fires in Odyssey (log
+line `RPG2: kept UBWC on mutable image 1280x720 R8G8B8A8_UNORM (fmt list missing)`), the picture
+is correct and there's no flicker. **But the one comparison pair ran with the GPU capped at
+684 MHz** (the G2 then dropped off adb, likely low battery or power saving):
+
+| at 684 MHz | FPS | GPU work / frame |
+|---|---|---|
+| v6-rc2 | 47.9 | 14.01 |
+| v6-rc2 + 0007 | 48.4 | 13.86 |
+
+That's only about 1%, so it's **inconclusive** whether 0007 explains R3's lead. GPU work per frame
+also isn't comparable across clocks (v6-rc2 reads 17.0 at 950 MHz but 14.0 at 684 MHz).
+**Still to do:** one pair at full clock (on the charger). If 0007 matches R3 there and play-tests
+clean, it becomes a candidate for v6.
+
+**Credit:** StevenMXZ (Turnip v27.0.0-R3; the mutable-UBWC idea in his build is a port of
+Vauzi-17's Turnip-Z change). GameHub / The412Banner for the Rutabaga builds. 0007 is my own
+implementation; no code was copied from the GPL-3.0 patches.
+
 ## 2026-11-23: Super Mario Odyssey at 2X: the GPU gains turn into FPS
 
 At 1X, Odyssey keeps the GPU at its 500 MHz floor, so driver differences only show up as busy %.

@@ -142,6 +142,10 @@ Community drivers I benchmarked against and studied for ideas (thank you!):
 - Balemuni: [Balemuni's Aurora](https://github.com/Balemuni/Balemunis-Aurora) (Apex Universal V2).
   Its notes suggested testing ir3 GCM and a larger shader cache.
 - K11MCH1: [AdrenoToolsDrivers](https://github.com/K11MCH1/AdrenoToolsDrivers)
+- StevenMXZ's Turnip v27.0.0-R3 build carries Vauzi-17's "keep UBWC on mutable images" change
+  ([Vauzi-17/710](https://github.com/Vauzi-17/710)), which led to the experimental patch 0007.
+- GameHub's "Rutabaga" Turnip builds, repackaged by The412Banner
+  ([Nightlies](https://github.com/The412Banner/Nightlies/releases/tag/rutabaga-drivers)), tested on 2026-11-24.
 
 Any idea or code taken from another driver is credited in the patch that uses it.
 Comparisons: [docs/FINDINGS.md](docs/FINDINGS.md).

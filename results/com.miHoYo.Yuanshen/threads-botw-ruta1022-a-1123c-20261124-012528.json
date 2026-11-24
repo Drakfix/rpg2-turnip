@@ -1,0 +1,19 @@
+{
+ "label": "botw-ruta1022-a-1123c",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 74.33333333333333,
+  "VulkanWorker": 62.43333333333334,
+  "CPUCore_2": 37.33333333333333,
+  "CPUCore_1": 29.200000000000003,
+  "CPUCore_0": 27.53333333333333,
+  "HostTiming": 22.333333333333332,
+  "DSP_AudioRender": 3.966666666666667,
+  "GPUFencingThrea": 3.6999999999999997,
+  "AudioTrack": 2.6333333333333333,
+  "audio": 2.3333333333333335,
+  "AudioRenderSyst": 2.0,
+  "NativeEmulation": 1.6333333333333335
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "label": "botw-v6rc2-b-1123c",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 79.43333333333332,
+  "VulkanWorker": 43.76666666666666,
+  "CPUCore_2": 36.06666666666667,
+  "CPUCore_1": 28.0,
+  "CPUCore_0": 27.900000000000002,
+  "HostTiming": 20.666666666666668,
+  "DSP_AudioRender": 4.166666666666667,
+  "GPUFencingThrea": 3.633333333333334,
+  "AudioTrack": 2.3333333333333335,
+  "audio": 2.3333333333333335,
+  "AudioRenderSyst": 2.066666666666667,
+  "NativeEmulation": 1.666666666666667
+ }
+}
