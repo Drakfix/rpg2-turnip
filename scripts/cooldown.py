@@ -9,7 +9,12 @@ the battery temperature. Waits until all are at or under the targets, printing p
 30 s, so batches give the device a rest between runs instead of stacking heat. The fan is left
 to whatever controls it (the G2 Fan Curve app or Retroid's own mode).
 
-Exit codes: 0 cooled down, 2 still too hot after --max-wait (caller should stop the batch).
+It also refuses to start a run on a low battery (--min-level, default 20%): below that Android's
+power limits cap the CPU and GPU and the numbers are worthless (2026-11-24: bypass charging
+stopped mid-batch, BOTW lost 25% FPS from 4% and the GPU was capped at 684 MHz from 2%).
+
+Exit codes: 0 cooled down, 2 still too hot after --max-wait, 3 battery below --min-level
+(the caller should stop the batch on 2 and 3).
 """
 import argparse, sys, time
 from pathlib import Path
@@ -59,6 +64,7 @@ def main():
     ap.add_argument("--skin", type=float, default=40)
     ap.add_argument("--batt", type=float, default=37)
     ap.add_argument("--max-wait", type=int, default=900, help="seconds")
+    ap.add_argument("--min-level", type=int, default=20, help="minimum battery %% to run")
     ap.add_argument("--stop-pkg", help="force-stop this app before cooling")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
@@ -69,6 +75,9 @@ def main():
     if a.check:
         print(fmt(t))
         return
+    if t["level"] is not None and t["level"] < a.min_level:
+        print(f"BATTERY LOW ({t['level']}% < {a.min_level}%): {fmt(t)}; charge the G2 before testing")
+        sys.exit(3)
     start = time.time()
     last = 0
     while True:
