@@ -9,12 +9,15 @@ the battery temperature. Waits until all are at or under the targets, printing p
 30 s, so batches give the device a rest between runs instead of stacking heat. The fan is left
 to whatever controls it (the G2 Fan Curve app or Retroid's own mode).
 
-It also refuses to start a run on a low battery (--min-level, default 20%): below that Android's
-power limits cap the CPU and GPU and the numbers are worthless (2026-11-24: bypass charging
-stopped mid-batch, BOTW lost 25% FPS from 4% and the GPU was capped at 684 MHz from 2%).
+It also refuses to let a run start on a low battery (--min-level, default 20%), checked on every
+poll, not only the first one: the charge can drop while the device cools. 20% is a safety margin,
+not a measured threshold: on 2026-11-24 (bypass charging stopped mid-batch) BOTW slowed from about
+4% and an Odyssey run was capped at 684 MHz at 2%, while other Odyssey runs held 950 MHz down to 6%.
+If the battery level can't be read (adb dropped, empty dumpsys), it fails too, rather than
+reading the missing sensors as cool.
 
-Exit codes: 0 cooled down, 2 still too hot after --max-wait, 3 battery below --min-level
-(the caller should stop the batch on 2 and 3).
+Exit codes: 0 cooled down, 2 still too hot after --max-wait, 3 battery below --min-level or
+unreadable (the caller should stop the batch on 2 and 3).
 """
 import argparse, sys, time
 from pathlib import Path
@@ -32,10 +35,15 @@ def read():
         p = line.split()
         if len(p) < 2:
             continue
-        if p[0] == "temperature:":
-            batt = int(p[1]) / 10
-        elif p[0] == "level:":
-            level = int(p[1])
+        if p[0] in ("temperature:", "level:"):
+            try:                   # garbled value -> None -> "unreadable" (exit 3)
+                v = int(p[1])
+            except ValueError:
+                continue
+            if p[0] == "level:":
+                level = v
+            else:
+                batt = v / 10
         else:
             try:
                 c = int(p[1]) / 1000
@@ -53,8 +61,9 @@ def read():
 
 
 def fmt(t):
+    batt = "?" if t["batt"] is None else f"{t['batt']:.1f}"
     return (f"GPU {t['gpu']:.1f}  CPU {t['cpu']:.1f}  skin {t['skin']:.1f}  "
-            f"battery {t['batt']:.1f} C ({t['level']}%)")
+            f"battery {batt} C ({'?' if t['level'] is None else t['level']}%)")
 
 
 def main():
@@ -75,12 +84,15 @@ def main():
     if a.check:
         print(fmt(t))
         return
-    if t["level"] is not None and t["level"] < a.min_level:
-        print(f"BATTERY LOW ({t['level']}% < {a.min_level}%): {fmt(t)}; charge the G2 before testing")
-        sys.exit(3)
     start = time.time()
     last = 0
     while True:
+        if t["level"] is None:
+            print(f"BATTERY LEVEL UNREADABLE: {fmt(t)}; check the adb connection")
+            sys.exit(3)
+        if t["level"] < a.min_level:
+            print(f"BATTERY LOW ({t['level']}% < {a.min_level}%): {fmt(t)}; charge the G2 before testing")
+            sys.exit(3)
         ok = (t["gpu"] <= a.gpu and t["cpu"] <= a.cpu and t["skin"] <= a.skin
               and (t["batt"] is None or t["batt"] <= a.batt))
         waited = time.time() - start

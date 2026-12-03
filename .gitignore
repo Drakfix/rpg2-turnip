@@ -25,3 +25,6 @@ results/**/shots/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Agent coordination state (baton, device lock, replies, local serial)
+.handoff/
