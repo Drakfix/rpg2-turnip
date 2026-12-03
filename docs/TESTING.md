@@ -88,6 +88,14 @@ python scripts/eden_driver.py --game smo --driver v5rc2   # stock, v4, v4x, v5rc
   button rings before toggling it on in the Quick Menu.
 - Adb key events don't reach the game; taps act as a mouse.
 
+## Protecting the OLED panel
+
+Test scenes are mostly static, and the G2's panel is OLED. Run batches dimmed:
+`python scripts/screen_guard.py dim` before (it saves the user's brightness and mode, sets the
+minimum and manual mode) and `python scripts/screen_guard.py restore` after, also on failure.
+Screenshots and screen recordings are not affected by the backlight. Keep static scenes short
+(30 s recordings), and don't leave a scene on screen while waiting for a cooldown.
+
 ## Resting the device between runs
 
 `scripts/cooldown.py` waits until the GPU is ≤45 °C, the CPU ≤48 °C, skin (sys-therm) ≤40 °C and
