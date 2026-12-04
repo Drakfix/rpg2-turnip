@@ -19,11 +19,10 @@ GPU driver manager (in Eden: long-press the game → *GPU driver manager* → *I
 
 | Build | Mesa | Patches | State |
 |---|---|---|---|
-| **TUNED v6-rc2** (pre-release) | main `ade68f7f4f` (27.0-devel) | 0001–0005 | v6-rc1's patches on a two-weeks-newer Mesa. Same speed as v6-rc1 in BOTW, Odyssey and AC Revelations, no flicker. At 2X in Odyssey: 54 FPS vs 52 (v5) and 45 (T30). |
-| **TUNED v6-rc1** (pre-release) | main `2b375c25fc` (27.0-devel) | 0001–0005 | v5 + UBWC screen buffers: a further 13–16% less GPU work in Eden (Odyssey, BOTW), because the screen no longer needs a GPU copy per frame. GameNative: same as v5. |
-| **TUNED v5** (recommended) | main `2b375c25fc` (27.0-devel) | 0001–0004 | Tested in BOTW, Super Mario Odyssey (Eden) and AC Revelations (GameNative/DXVK). 10–18% less GPU work per frame than v4, no BOTW terrain flicker, water no longer milky in Eden's Balanced mode. Same binary as v5-rc2. |
+| **TUNED v6** (recommended) | main `ade68f7f4f` (27.0-devel) | 0001–0005 | v5 + compressed (UBWC) screen buffers on a newer Mesa: 13–16% less GPU work in Eden (Odyssey, BOTW). At 2X in Odyssey: 54 FPS vs 52 (v5) and 45 (T30). Matches Qualcomm's driver bit for bit in a 19-case image-format test. Same binary as v6-rc2. |
+| TUNED v5 | main `2b375c25fc` (27.0-devel) | 0001–0004 | Previous recommendation. 10–18% less GPU work per frame than v4, no BOTW terrain flicker, water no longer milky in Eden's Balanced mode. Use it if v6's screen buffers cause trouble in some app. |
 | TUNED v4 | main `2b375c25fc`, also a 26.3.0 build | 0001 (old `profiled` version), 0002 | Known issue: terrain flicker in BOTW. Kept for comparison. |
-| TUNED v5rc / v5rc2 | main `2b375c25fc` | — | Release candidates, superseded by v5. |
+| TUNED v6-rc1 / v6-rc2, v5rc / v5rc2 | — | — | Release candidates, superseded by v6 and v5. |
 
 ## What the patches do
 
@@ -73,7 +72,7 @@ frames:
 
 | Driver | FPS | GPU work / frame |
 |---|---|---|
-| **TUNED v6 (v6-rc2)** | **54.0** | **17.3** |
+| **TUNED v6** | **54.0** | **17.3** |
 | TUNED v5 | 52.0 | 18.0 |
 | MrPurple T30 | 45.0 | 20.8 |
 | Qualcomm 762.31 (stock) | — | renders only the top-left quarter of the screen at 2X |
@@ -126,7 +125,7 @@ docs/          findings and testing notes
 ```
 
 The fan research that began here became its own project:
-[g2-fan-curve](https://github.com/Drakfix/g2-fan-curve).
+[G2 Care](https://github.com/Drakfix/g2-care).
 
 ## Credits
 

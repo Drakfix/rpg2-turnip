@@ -47,6 +47,11 @@ needs belongs here or in `docs/`, not in one agent's private memory.
   Super Mario Odyssey 2X; for our own patches toggle via `debug.mesa.*` props on ONE build;
   BOTW only for flicker checks. `scripts/cooldown.py` stops below 20% battery.
 - A finding is not done until it is written into `docs/FINDINGS.md` with the raw run files.
+- Any patch that changes image layout, tiling or UBWC must pass `test/tu_viewcheck` with zero
+  self-check failures and match the stock driver's hashes before game testing. Game stills
+  are not proof: 0008 looked right in Odyssey and still gave wrong colors in 15 of 18 cases.
+- Before a deep dive into one scene, confirm some reference driver is actually faster there.
+  If none is, the dive has nothing to find (P5R Central Street, 2026-12-04).
 
 ## Environment gotchas
 
@@ -64,6 +69,7 @@ needs belongs here or in `docs/`, not in one agent's private memory.
 |---|---|
 | Build a driver zip | `wsl -d Ubuntu -- bash /mnt/c/.../scripts/build_turnip.sh <variant>` |
 | Smoke / micro bench | `test/build_smoke.sh`, then `test/run_isolated.sh` on device |
+| Mutable-view correctness | `test/build_viewcheck.sh`, then `./tu_viewcheck <driver.so>` on device |
 | Record a game run | `python scripts/gamemon.py --label <name> --seconds 30` |
 | Eden A/B run | `python scripts/eden_variant.py --game smo --label <name>` |
 | Compare runs | `python scripts/compare_runs.py` / `gamemon.py --compare` |

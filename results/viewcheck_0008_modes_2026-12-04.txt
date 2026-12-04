@@ -1,0 +1,126 @@
+=== mode0 RPG2_BROAD_MUTABLE_UBWC=0
+CASE plain_rgba                 ok size=270336 ref=270336 wbad=0 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3
+CASE rgba_nolist_readbgra       ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_nolist_writebgra      ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=8ab186c8934f6ed3
+CASE rgba_list_readbgra         ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_list_writebgra        ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=8ab186c8934f6ed3
+CASE bgra_nolist_readrgba       ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=8ab186c8934f6ed3
+CASE rgba_nolist_clearimg_bgra  ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_srgb_read             ok size=270336 ref=270336 wbad=0 rbad=n/a read=057293aaa7d0f286 raw=85c47d2132dfa3d3
+CASE rgba_srgb_write            ok size=270336 ref=270336 wbad=n/a rbad=0 read=ef4f40a900e56229 raw=d3f81a65849390df
+CASE rgba_snorm_read            ok size=270336 ref=270336 wbad=0 rbad=0 read=ee48ad82b36197c3 raw=85c47d2132dfa3d3
+CASE rgba_uint_read             ok size=266240 ref=270336 wbad=0 rbad=0 read=784ffe53e22d1e63 raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgra         ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgrasrgb     ok size=258048 ref=270336 wbad=0 rbad=n/a read=c0ce1cbc730ba8ca raw=85c47d2132dfa3d3
+CASE rgba_wide_writebgra        ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=8ab186c8934f6ed3
+CASE a2b10_list_reada2r10       ok size=258048 ref=270336 wbad=n/a rbad=n/a read=6756dc8984a95584 raw=6a3aeeb176356354
+CASE a2b10_nolist_readrgba8     ok size=258048 ref=270336 wbad=n/a rbad=n/a read=ec1964242be7ff9a raw=6a3aeeb176356354
+CASE r11_list_readuint          ok size=266240 ref=270336 wbad=n/a rbad=n/a read=b3080d9754d9fbfb raw=e0b57165e6f1af47
+CASE rgba16f_list_readuint      ok size=532480 ref=536576 wbad=n/a rbad=n/a read=3f50679e0a0936bd raw=e4e4dba7b2d3dd3d
+CASE rgba16f_nolist_readrg32u   ok size=512000 ref=536576 wbad=n/a rbad=n/a read=6cfb2c5a70a49611 raw=e4e4dba7b2d3dd3d
+SUMMARY cases=19 self_check_failures=0
+=== mode1 RPG2_BROAD_MUTABLE_UBWC=1
+CASE plain_rgba                 ok size=270336 ref=270336 wbad=0 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3
+CASE rgba_nolist_readbgra       FAIL size=270336 ref=270336 wbad=0 rbad=52418 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(0,0) got=0.102,0.400,0.702,0.902 want=0.702,0.400,0.102,0.902
+CASE rgba_nolist_writebgra      FAIL size=270336 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE rgba_list_readbgra         FAIL size=270336 ref=270336 wbad=0 rbad=52418 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(0,0) got=0.102,0.400,0.702,0.902 want=0.702,0.400,0.102,0.902
+CASE rgba_list_writebgra        FAIL size=270336 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE bgra_nolist_readrgba       FAIL size=270336 ref=270336 wbad=0 rbad=52418 read=e92e6d5c9bdf99f3 raw=8ab186c8934f6ed3 first(0,0) got=0.102,0.400,0.702,0.902 want=0.702,0.400,0.102,0.902
+CASE rgba_nolist_clearimg_bgra  FAIL size=270336 ref=270336 wbad=0 rbad=52418 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(0,0) got=0.102,0.400,0.702,0.902 want=0.702,0.400,0.102,0.902
+CASE rgba_srgb_read             ok size=270336 ref=270336 wbad=0 rbad=n/a read=057293aaa7d0f286 raw=85c47d2132dfa3d3
+CASE rgba_srgb_write            ok size=270336 ref=270336 wbad=n/a rbad=0 read=ef4f40a900e56229 raw=d3f81a65849390df
+CASE rgba_snorm_read            ok size=270336 ref=270336 wbad=0 rbad=0 read=ee48ad82b36197c3 raw=85c47d2132dfa3d3
+CASE rgba_uint_read             FAIL size=270336 ref=270336 wbad=0 rbad=52800 read=be07cbcf76d28033 raw=85c47d2132dfa3d3 first(0,0) got=68019d9b want=e6b3661a
+CASE rgba_wide_readbgra         FAIL size=270336 ref=270336 wbad=0 rbad=52418 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(0,0) got=0.102,0.400,0.702,0.902 want=0.702,0.400,0.102,0.902
+CASE rgba_wide_readbgrasrgb     ok size=270336 ref=270336 wbad=0 rbad=n/a read=057293aaa7d0f286 raw=85c47d2132dfa3d3
+CASE rgba_wide_writebgra        FAIL size=270336 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE a2b10_list_reada2r10       ok size=270336 ref=270336 wbad=n/a rbad=n/a read=809541da8089ae58 raw=6a3aeeb176356354
+CASE a2b10_nolist_readrgba8     ok size=270336 ref=270336 wbad=n/a rbad=n/a read=3dc9e991fdfcefb3 raw=6a3aeeb176356354
+CASE r11_list_readuint          ok size=270336 ref=270336 wbad=n/a rbad=n/a read=d40b065710f2978c raw=e0b57165e6f1af47
+CASE rgba16f_list_readuint      ok size=536576 ref=536576 wbad=n/a rbad=n/a read=22df69e5386f0127 raw=e4e4dba7b2d3dd3d
+CASE rgba16f_nolist_readrg32u   ok size=536576 ref=536576 wbad=n/a rbad=n/a read=e701070102df5261 raw=e4e4dba7b2d3dd3d
+SUMMARY cases=19 self_check_failures=9
+=== mode2 RPG2_BROAD_MUTABLE_UBWC=2
+CASE plain_rgba                 ok size=270336 ref=270336 wbad=0 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3
+CASE rgba_nolist_readbgra       ok size=270336 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_nolist_writebgra      FAIL size=270336 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE rgba_list_readbgra         ok size=270336 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_list_writebgra        FAIL size=270336 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE bgra_nolist_readrgba       FAIL size=270336 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE rgba_nolist_clearimg_bgra  ok size=270336 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_srgb_read             ok size=270336 ref=270336 wbad=0 rbad=n/a read=057293aaa7d0f286 raw=85c47d2132dfa3d3
+CASE rgba_srgb_write            ok size=270336 ref=270336 wbad=n/a rbad=0 read=ef4f40a900e56229 raw=d3f81a65849390df
+CASE rgba_snorm_read            ok size=270336 ref=270336 wbad=0 rbad=0 read=ee48ad82b36197c3 raw=85c47d2132dfa3d3
+CASE rgba_uint_read             FAIL size=270336 ref=270336 wbad=0 rbad=52800 read=fc38e1d45efdcee7 raw=85c47d2132dfa3d3 first(0,0) got=68019d9b want=e6b3661a
+CASE rgba_wide_readbgra         ok size=270336 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgrasrgb     ok size=270336 ref=270336 wbad=0 rbad=n/a read=c0ce1cbc730ba8ca raw=85c47d2132dfa3d3
+CASE rgba_wide_writebgra        FAIL size=270336 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE a2b10_list_reada2r10       ok size=270336 ref=270336 wbad=n/a rbad=n/a read=6756dc8984a95584 raw=6a3aeeb176356354
+CASE a2b10_nolist_readrgba8     ok size=270336 ref=270336 wbad=n/a rbad=n/a read=3dc9e991fdfcefb3 raw=6a3aeeb176356354
+CASE r11_list_readuint          ok size=270336 ref=270336 wbad=n/a rbad=n/a read=7ee7abf154f59d7c raw=e0b57165e6f1af47
+CASE rgba16f_list_readuint      ok size=536576 ref=536576 wbad=n/a rbad=n/a read=217b823980661591 raw=e4e4dba7b2d3dd3d
+CASE rgba16f_nolist_readrg32u   ok size=536576 ref=536576 wbad=n/a rbad=n/a read=e4541406d9de3a7a raw=e4e4dba7b2d3dd3d
+SUMMARY cases=19 self_check_failures=5
+=== mode3 RPG2_BROAD_MUTABLE_UBWC=3
+CASE plain_rgba                 ok size=270336 ref=270336 wbad=0 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3
+CASE rgba_nolist_readbgra       ok size=266240 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_nolist_writebgra      FAIL size=266240 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE rgba_list_readbgra         ok size=266240 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_list_writebgra        FAIL size=266240 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE bgra_nolist_readrgba       FAIL size=266240 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE rgba_nolist_clearimg_bgra  ok size=266240 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_srgb_read             ok size=270336 ref=270336 wbad=0 rbad=n/a read=057293aaa7d0f286 raw=85c47d2132dfa3d3
+CASE rgba_srgb_write            ok size=270336 ref=270336 wbad=n/a rbad=0 read=ef4f40a900e56229 raw=d3f81a65849390df
+CASE rgba_snorm_read            ok size=270336 ref=270336 wbad=0 rbad=0 read=ee48ad82b36197c3 raw=85c47d2132dfa3d3
+CASE rgba_uint_read             ok size=266240 ref=270336 wbad=0 rbad=0 read=784ffe53e22d1e63 raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgra         ok size=266240 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgrasrgb     ok size=266240 ref=270336 wbad=0 rbad=n/a read=c0ce1cbc730ba8ca raw=85c47d2132dfa3d3
+CASE rgba_wide_writebgra        FAIL size=266240 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE a2b10_list_reada2r10       ok size=266240 ref=270336 wbad=n/a rbad=n/a read=6756dc8984a95584 raw=6a3aeeb176356354
+CASE a2b10_nolist_readrgba8     ok size=266240 ref=270336 wbad=n/a rbad=n/a read=ec1964242be7ff9a raw=6a3aeeb176356354
+CASE r11_list_readuint          ok size=266240 ref=270336 wbad=n/a rbad=n/a read=b3080d9754d9fbfb raw=e0b57165e6f1af47
+CASE rgba16f_list_readuint      ok size=532480 ref=536576 wbad=n/a rbad=n/a read=3f50679e0a0936bd raw=e4e4dba7b2d3dd3d
+CASE rgba16f_nolist_readrg32u   ok size=532480 ref=536576 wbad=n/a rbad=n/a read=6cfb2c5a70a49611 raw=e4e4dba7b2d3dd3d
+SUMMARY cases=19 self_check_failures=4
+=== mode3_gmem RPG2_BROAD_MUTABLE_UBWC=3 TU_DEBUG=gmem
+CASE plain_rgba                 ok size=270336 ref=270336 wbad=0 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3
+CASE rgba_nolist_readbgra       ok size=266240 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_nolist_writebgra      FAIL size=266240 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE rgba_list_readbgra         ok size=266240 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_list_writebgra        FAIL size=266240 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE bgra_nolist_readrgba       FAIL size=266240 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE rgba_nolist_clearimg_bgra  ok size=266240 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_srgb_read             ok size=270336 ref=270336 wbad=0 rbad=n/a read=057293aaa7d0f286 raw=85c47d2132dfa3d3
+CASE rgba_srgb_write            ok size=270336 ref=270336 wbad=n/a rbad=0 read=ef4f40a900e56229 raw=d3f81a65849390df
+CASE rgba_snorm_read            ok size=270336 ref=270336 wbad=0 rbad=0 read=ee48ad82b36197c3 raw=85c47d2132dfa3d3
+CASE rgba_uint_read             ok size=266240 ref=270336 wbad=0 rbad=0 read=784ffe53e22d1e63 raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgra         ok size=266240 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgrasrgb     ok size=266240 ref=270336 wbad=0 rbad=n/a read=c0ce1cbc730ba8ca raw=85c47d2132dfa3d3
+CASE rgba_wide_writebgra        FAIL size=266240 ref=270336 wbad=43202 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3 first(96,0) mem=a060185c drawn=a060185c
+CASE a2b10_list_reada2r10       ok size=266240 ref=270336 wbad=n/a rbad=n/a read=6756dc8984a95584 raw=6a3aeeb176356354
+CASE a2b10_nolist_readrgba8     ok size=266240 ref=270336 wbad=n/a rbad=n/a read=ec1964242be7ff9a raw=6a3aeeb176356354
+CASE r11_list_readuint          ok size=266240 ref=270336 wbad=n/a rbad=n/a read=7bc1d9e2cf2cc1fb raw=4e92ece7be6e9847
+CASE rgba16f_list_readuint      ok size=532480 ref=536576 wbad=n/a rbad=n/a read=3f50679e0a0936bd raw=e4e4dba7b2d3dd3d
+CASE rgba16f_nolist_readrg32u   ok size=532480 ref=536576 wbad=n/a rbad=n/a read=6cfb2c5a70a49611 raw=e4e4dba7b2d3dd3d
+SUMMARY cases=19 self_check_failures=4
+=== v6rc2_gmem TU_DEBUG=gmem
+CASE plain_rgba                 ok size=270336 ref=270336 wbad=0 rbad=0 read=e92e6d5c9bdf99f3 raw=85c47d2132dfa3d3
+CASE rgba_nolist_readbgra       ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_nolist_writebgra      ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=8ab186c8934f6ed3
+CASE rgba_list_readbgra         ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_list_writebgra        ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=8ab186c8934f6ed3
+CASE bgra_nolist_readrgba       ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=8ab186c8934f6ed3
+CASE rgba_nolist_clearimg_bgra  ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_srgb_read             ok size=270336 ref=270336 wbad=0 rbad=n/a read=057293aaa7d0f286 raw=85c47d2132dfa3d3
+CASE rgba_srgb_write            ok size=270336 ref=270336 wbad=n/a rbad=0 read=ef4f40a900e56229 raw=d3f81a65849390df
+CASE rgba_snorm_read            ok size=270336 ref=270336 wbad=0 rbad=0 read=ee48ad82b36197c3 raw=85c47d2132dfa3d3
+CASE rgba_uint_read             ok size=266240 ref=270336 wbad=0 rbad=0 read=784ffe53e22d1e63 raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgra         ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=85c47d2132dfa3d3
+CASE rgba_wide_readbgrasrgb     ok size=258048 ref=270336 wbad=0 rbad=n/a read=c0ce1cbc730ba8ca raw=85c47d2132dfa3d3
+CASE rgba_wide_writebgra        ok size=258048 ref=270336 wbad=0 rbad=0 read=f6447bbb1ad75c1f raw=8ab186c8934f6ed3
+CASE a2b10_list_reada2r10       ok size=258048 ref=270336 wbad=n/a rbad=n/a read=6756dc8984a95584 raw=6a3aeeb176356354
+CASE a2b10_nolist_readrgba8     ok size=258048 ref=270336 wbad=n/a rbad=n/a read=ec1964242be7ff9a raw=6a3aeeb176356354
+CASE r11_list_readuint          ok size=266240 ref=270336 wbad=n/a rbad=n/a read=7bc1d9e2cf2cc1fb raw=4e92ece7be6e9847
+CASE rgba16f_list_readuint      ok size=532480 ref=536576 wbad=n/a rbad=n/a read=3f50679e0a0936bd raw=e4e4dba7b2d3dd3d
+CASE rgba16f_nolist_readrg32u   ok size=512000 ref=536576 wbad=n/a rbad=n/a read=6cfb2c5a70a49611 raw=e4e4dba7b2d3dd3d
+SUMMARY cases=19 self_check_failures=0

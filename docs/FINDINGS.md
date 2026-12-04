@@ -15,6 +15,71 @@ follow-up playtests.
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
 
+## 2026-12-04: Patch 0008 fails a mutable-view correctness test (not releasable)
+
+**Question.** Is 0008 (broader mutable-image compression: +9% FPS and −35% GPU work in
+Odyssey 2X) safe to ship? Upstream Mesa makes such images linear on A7xx gen2 when a view
+can swap channel order, because on tiled images the color unit (CCU) ignores the swap while
+the texture unit (TP) honours it (`fd6_pipe2swap` in `fd6_format_table.c`). 0008 skips that
+fallback and the UBWC compatibility checks too.
+
+**Test.** New offscreen program [`test/tu_viewcheck.c`](../test/tu_viewcheck.c) (build:
+`test/build_viewcheck.sh`). 19 cases, each one mutable 264×200 image: draw a pattern (every
+8-bit code per channel, flat and busy tiles, a render-pass-cleared corner) through view format
+W, then sample it through view format R with `texelFetch`. Two checks: a self-check that needs no
+reference (the raw bytes must match the pattern in W's channel order, and the sampled values
+must equal those bytes read as R), and a hash compared with Qualcomm's stock driver.
+
+| Driver / condition | Self-check failures | Cases that differ from stock | Verdict |
+|---|---:|---:|---|
+| Stock 762.31 | 0 | — | reference |
+| **v6-rc2** | **0** | **0** | bit-identical to stock in all 19 cases |
+| 0008 off (`RPG2_BROAD_MUTABLE_UBWC=0`) | 0 | 0 | same as v6-rc2 |
+| **0008 on** (also with `TU_DEBUG=gmem`) | **9** | **15** | wrong |
+| v6mu (0007 on) | 5 | 9 | wrong |
+| StevenMXZ R3 release | 9 | 15 | wrong, same pattern as 0008 |
+| Test mode 2: 0008 + `is_mutable` (swap-aware tiled formats) | 5 | 9 | wrong |
+| Test mode 3: tiled + `is_mutable`, no UBWC | 4 | 4 | wrong for writes through a swapped view |
+
+What breaks with 0008 on:
+- **Red and blue swapped** whenever a RGBA image is read through a BGRA view, or written
+  through a BGRA view and read as RGBA (with or without a format list, with a render-pass
+  clear or `vkCmdClearColorImage`). Example: the clear colour (0.1, 0.4, 0.7) reads back as
+  (0.1, 0.4, 0.7) through the BGRA view instead of (0.7, 0.4, 0.1).
+- **Wrong bits** when a compressed image is read through a view of another UBWC class
+  (RGBA8 as `R32_UINT`, R11G11B10 as `R32_UINT`, RGBA16F as `RGBA16_UINT` / `R32G32_UINT`,
+  A2B10G10R10 as A2R10G10B10 or RGBA8).
+- Only the sRGB/UNORM and SNORM/UNORM views come out right, and upstream keeps UBWC for
+  those already.
+
+0007 (in v6mu, the build tested in Persona 5 Royal) is also wrong for images without a format
+list and for **R11G11B10 read as `R32_UINT`, which is exactly P5R's Central Street target**. It
+stays experimental. R3 ships the same rule as 0008, which fits Peanuts Native flagging R3 for
+"striped pictures and broken menus" on this device.
+
+The mode-2/3 test build shows where the hardware limit is: setting `is_mutable` fixes reads
+through a swapped view, dropping UBWC fixes cross-class reads, but **writes through a swapped
+view on a tiled image stay wrong**: the CCU ignores the swap. So no driver-side rule keeps a
+tiled layout for images that may be rendered through a swapped view, which is exactly
+the case 0008 gets its gain from (Eden's 19-format lists on the 2560×1440 R10G10B10A2 and
+3200×1800 RGBA8 sRGB targets).
+
+**Decision.** 0008 stays in `patches-exp/` and is not a release candidate. v6-rc2's layout rules
+are correct (bit-identical to stock), so this test does not block releasing v6. Odyssey and BOTW
+looked right on 0008 because Eden apparently doesn't render through the swapped views it lists,
+but other games and apps will. Remaining options for the Odyssey gain: an Eden-only opt-in backed
+by logging that proves Eden never creates a swapped view on those images, or narrower format lists
+on Eden's side (upstream fix in Eden).
+
+Side note: with `TU_DEBUG=gmem`, v6-rc2 stores the R11G11B10 image with different bits than in
+SYSMEM (`r11_list_readuint` raw hash). v6-rc2 never uses GMEM for these passes (`prefer_sysmem`).
+
+Raw output: [`viewcheck_0008_2026-12-04.txt`](../results/viewcheck_0008_2026-12-04.txt) (stock, v6-rc2,
+0008 off/on/GMEM, v6mu, R3) · [`viewcheck_0008_modes_2026-12-04.txt`](../results/viewcheck_0008_modes_2026-12-04.txt)
+(test modes 0–3, mode 3 and v6-rc2 under GMEM). Mode test build: `logs/broad-mutable-build/`
+(`0008-modes-test.diff`, `libvulkan_freedreno.so.TUNED-v6broad-modes`). Offscreen only, G2 lock
+released, dumps removed from the device.
+
 ## 2026-12-04: Persona 5 Royal color-target compression isolation
 
 Used the same v6mu binary with TU_MUTABLE_UBWC off/on/off/on. Each batch
