@@ -9,7 +9,7 @@ Each run reads SurfaceFlinger's per-frame present times for the foreground app
 plus the GPU clock, busy ratio and temperature once a second (read-only), saves
 results/<game>/<label>-<time>.json and prints a summary.
 
-Every run also logs the fan for the G2 Fan Curve app (github.com/Drakfix/g2-fan-curve):
+Every run also logs the fan for the G2 Care app (github.com/Drakfix/g2-care):
 fan duty/RPM and who drove it (curve or a stock Retroid mode), skin and battery
 temperature per second, and the app's own event log (fan on/off, charger, ...)
 in "fan_log". So driver benchmarks double as fan-curve logs.
@@ -210,9 +210,9 @@ FAN_MODES = {0: "curve", 1: "quiet", 4: "smart", 5: "sport", 6: "custom"}
 
 
 def fan_summary(samples, start):
-    """Fan/thermal/battery figures for the run plus the G2 Fan Curve app's own log lines.
+    """Fan/thermal/battery figures for the run plus the G2 Care app's own log lines.
 
-    "controller" is who drove the fan: "curve" (Retroid fan_mode 0 with the G2 Fan Curve app running),
+    "controller" is who drove the fan: "curve" (Retroid fan_mode 0 with the G2 Care app running),
     "off" (fan_mode 0 but no curve app), or Retroid's stock mode name. Runs where it changed show "mixed".
     """
     fs = [x for x in samples if x.get("fan_pct") is not None]

@@ -7,7 +7,7 @@
 Reads the hottest GPU (gpuss-*), CPU (cpu-*/cpuss-*) and skin (sys-therm-*) thermal zones and
 the battery temperature. Waits until all are at or under the targets, printing progress every
 30 s, so batches give the device a rest between runs instead of stacking heat. The fan is left
-to whatever controls it (the G2 Fan Curve app or Retroid's own mode).
+to whatever controls it (the G2 Care app or Retroid's own mode).
 
 It also refuses to let a run start on a low battery (--min-level, default 20%), checked on every
 poll, not only the first one: the charge can drop while the device cools. 20% is a safety margin,

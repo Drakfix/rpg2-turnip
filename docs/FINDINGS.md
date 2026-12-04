@@ -3,6 +3,10 @@
 A running log of what has been measured on the Retroid Pocket G2 and what it means.
 Newest first. Raw runs are in [`results/`](../results).
 
+The [December 3 driver test campaign recap](2026-12-03-COMPRESSION-CAMPAIGN.md)
+covers the Peanuts Native baselines, Odyssey compression experiments, and
+follow-up playtests.
+
 ## Device facts
 
 - SoC: Snapdragon G2 Gen 2 (`SG6275P`, board `pineapple`), GPU node `qcom,adreno-gpu-gen7-11-0`,
@@ -10,6 +14,566 @@ Newest first. Raw runs are in [`results/`](../results).
 - Mesa maps that id to `FD735` (a7xx gen2, 3 CCUs), the same entry as the Snapdragon 8s Gen 3.
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
+
+## 2026-12-04: Persona 5 Royal color-target compression isolation
+
+Used the same v6mu binary with TU_MUTABLE_UBWC off/on/off/on. Each batch
+timed the 1440×810 SYSMEM benchmark with 96 fullscreen draws, two outputs
+and the SFU chain enabled, alongside the other benchmark cells. Each
+batch had four internal rounds with 36 post-warmup samples per cell.
+This comparison uses the two-output SFU cell and round medians at 950 MHz.
+
+| First R11G11B10 target setup | Toggle off | Toggle on | Change |
+|---|---:|---:|---:|
+| No mutable view list, linear/uncompressed → tiled/UBWC | 15.602 ms | 9.874 ms | −36.7% |
+| Same-swizzle view list, tiled/uncompressed → tiled/UBWC | 12.621 ms | 9.885 ms | −21.7% |
+
+Added TU_BENCH_COST_VIEW_LIST=1 for the second control. It supplies
+R11G11B10 and R32_UINT as compatible 32-bit views with the same swizzle
+and different UBWC classes. The benchmark uses only the R11G11B10 view.
+The layout pilot confirmed first-target tiling, stride 5888 and aligned
+height 816 on both sides, with UBWC metadata only in the enabled case.
+The second RGB10A2 target stayed compressed in both conditions. An
+835 MHz round in the last no-list batch was excluded. All rows are
+offscreen pass times, with no trace instrumentation in the timed runs.
+
+[No-list A1](../results/dev.nxnative.android.peanuts/p5r-cost-mutable-v6mu-mode0-ab1-20261204-105708.log) · [B1](../results/dev.nxnative.android.peanuts/p5r-cost-mutable-v6mu-mode1-ab2-20261204-105708.log) · [A2](../results/dev.nxnative.android.peanuts/p5r-cost-mutable-v6mu-mode0-ab3-20261204-105708.log) · [B2](../results/dev.nxnative.android.peanuts/p5r-cost-mutable-v6mu-mode1-ab4-20261204-105708.log)
+
+[Tiled A1](../results/dev.nxnative.android.peanuts/p5r-cost-tiled-v6mu-mode0-ab1-20261204-110042.log) · [B1](../results/dev.nxnative.android.peanuts/p5r-cost-tiled-v6mu-mode1-ab2-20261204-110042.log) · [A2](../results/dev.nxnative.android.peanuts/p5r-cost-tiled-v6mu-mode0-ab3-20261204-110042.log) · [B2](../results/dev.nxnative.android.peanuts/p5r-cost-tiled-v6mu-mode1-ab4-20261204-110042.log)
+
+### Lower-load controls and Central Street
+
+Repeated the tiled compression-only comparison at 500 MHz using 96
+draws each covering one cell of a 4×4 grid, then eight fullscreen
+draws. These cover six and eight screen equivalents, respectively.
+With the SFU chain and both targets active, rounds 2–4 gave 1.208 →
+1.228 ms for the grid and 1.5690 → 1.5696 ms for eight fullscreen
+draws, pooled across the two off/on pairs. Neither workload gained
+from compression. The lighter fullscreen control and grid result
+show that the large gain needs a higher-demand workload in this
+benchmark. The experiments do not isolate drawing area, draw count
+and clock as separate causes across the light and heavy workloads.
+
+[Grid A1](../results/dev.nxnative.android.peanuts/p5r-cost-small-v6mu-mode0-ab1-20261204-110725.log) · [B1](../results/dev.nxnative.android.peanuts/p5r-cost-small-v6mu-mode1-ab2-20261204-110725.log) · [A2](../results/dev.nxnative.android.peanuts/p5r-cost-small-v6mu-mode0-ab3-20261204-110725.log) · [B2](../results/dev.nxnative.android.peanuts/p5r-cost-small-v6mu-mode1-ab4-20261204-110725.log)
+
+[Eight fullscreen A1](../results/dev.nxnative.android.peanuts/p5r-cost-full8-v6mu-mode0-ab1-20261204-110748.log) · [B1](../results/dev.nxnative.android.peanuts/p5r-cost-full8-v6mu-mode1-ab2-20261204-110748.log) · [A2](../results/dev.nxnative.android.peanuts/p5r-cost-full8-v6mu-mode0-ab3-20261204-110748.log) · [B2](../results/dev.nxnative.android.peanuts/p5r-cost-full8-v6mu-mode1-ab4-20261204-110748.log)
+
+Recovered short trace tails around the Central Street save load. The
+off capture triggered the 100 °C thermal guard at a spot reading of
+100.2 °C. Its trace already contained the matched 1440×810 pass. The
+enabled capture stopped immediately when the same save loaded. The
+three-attachment, 150-draw SYSMEM pass changed from ny|y to yy|y, so
+patch 0007 reaches the intended color slot in the game. The 445 and
+463 matched passes had median traced durations of 0.655 and 0.677 ms.
+These quick samples establish activation and were not captured as
+a controlled GPU-clock or performance comparison. The earlier
+untraced A–B–A–B in this scene remains the performance result
+(53.60 → 53.82 FPS at 950 MHz). Keep v6-rc2 as the default for P5R.
+Prioritize a workload with sustained output bandwidth pressure if
+evaluating this optimization further.
+
+[Central Street off trace](../results/dev.nxnative.android.peanuts/p5r-central-street-v6mu-layout0-pass-20261204-110147-scene-tail.csv.gz) · [on trace](../results/dev.nxnative.android.peanuts/p5r-central-street-v6mu-layout1-pass-20261204-110424-scene-tail.csv.gz) · [earlier A/B](#persona-5-royal-shibuya-central-street)
+
+Final build and fill smoke passed. Restored v6-rc2 in Peanuts Native,
+cleared the trace and toggle properties, restored brightness, stopped
+the app and released the G2 lock.
+
+## 2026-12-04: Persona 5 Royal offscreen SFU and color-target benchmark
+
+Added the p5r_cost scenario to tu_bench. The test draws the same
+fullscreen geometry at 1440×810 in four conditions: a cheap fragment
+shader or a chain of eight dependent special-function operations, each
+with one or two active color targets. All runs used one copy of v6-rc2
+in SYSMEM and Vulkan GPU timestamps around the render pass. The pilot
+verified zero versus eight fragment category-4 operations and logged
+UBWC n- versus ny, matching uncompressed mutable R11G11B10 with an
+optional compressed A2B10G10R10 target. The timed runs had tracing off.
+
+At 96 fullscreen draws, rounds 2–4 all reported 950 MHz in all four
+cells. Below are medians of those three round medians. Round 1 was
+excluded because its first condition averaged 747 MHz.
+
+| 950 MHz, 96 draws | One color target | Two color targets |
+|---|---:|---:|
+| Cheap fragment shader | 11.913 ms | 15.528 ms |
+| Eight dependent SFU operations | 11.879 ms | 15.609 ms |
+
+The second target added 30.1–32.0% with the SFU chain enabled in each
+of the three matched rounds, and 28.0–31.3% with it disabled. Adding
+the SFU chain with both targets active moved the medians by less
+than 1% in each matched round. At eight draws and 500 MHz, the SFU
+chain cost about 27% with one target and less than 0.1% with two
+targets in rounds 2–4. The intermediate 32-draw run changed clocks
+across conditions and is retained for reference.
+
+The benchmark prioritizes the color-output path for the next test.
+It uses fullscreen overdraw, no depth test and synthetic colors, so
+these are timings for the benchmark. Central Street has small draws,
+depth, and different attachment contents. The next useful control is
+to keep both targets and switch only the first target's compression
+in the offscreen workload. The earlier narrow mutable-image toggle
+was flat in the game, so any benchmark saving still needs a matching
+in-game test.
+
+Build and existing fill smoke passed. The device reached 34.7 °C on
+the hottest CPU zone after the 96-draw batch. The test was offscreen
+and the G2 lock was released afterward.
+
+[96 draws raw](../results/dev.nxnative.android.peanuts/p5r-cost-v6rc2-scale12-20261204-104914.log) · [8 draws raw](../results/dev.nxnative.android.peanuts/p5r-cost-v6rc2-scale1-20261204-104843.log) · [32 draws raw](../results/dev.nxnative.android.peanuts/p5r-cost-v6rc2-scale4-20261204-104843.log)
+
+## 2026-12-04: Persona 5 Royal Central Street IR3 shader inspection
+
+Recompiled the three dominant draw-trace variants on the G2 using the
+existing v6-rc2 build with IR3 shader logging enabled and shader cache
+lookups disabled for the diagnostic launch. The emitted native-code
+BLAKE3 hashes matched the earlier draw trace exactly.
+
+| Variant | Non-NOP instructions | Full vec4 registers | Estimated maximum waves | Texture instructions | Private-memory loads/stores |
+|---|---:|---:|---:|---:|---:|
+| Fragment 3a23efbd | 49 | 6 | 16 | 0 | 0 |
+| Vertex 98fc8d4e | 86 | 11 | 16 | 0 | 0 |
+| Vertex 765891b9 | 70 | 10 | 16 | 0 | 0 |
+
+The fragment shader exports two color targets and uses eight category-4
+reciprocal and square-root operations, including a repeated sqrt.
+IR3 estimates 30 SFU stall cycles and marks three main-body (ss)
+synchronizations. These are static compiler estimates. The two vertex
+variants showed no estimated SFU stalls. None of the three shows
+evidence of spilling or unusually high register use.
+
+The data leaves two specific hypotheses in the dominant pass: special
+function dependencies and color-target writes. Perfetto on the stock
+G2 advertised SurfaceFlinger frame timelines but no GPU counter or
+GPU render-stage producer in its query. This checks producer visibility
+only. A small offscreen Vulkan test can vary the SFU dependency chain
+and the second color export independently at fixed geometry and
+resolution. Run that before considering shader compiler changes.
+
+Restored all diagnostic properties and brightness, stopped Peanuts
+Native and released the device lock. Full disassembly and captured logs
+remain local under the matching prefix in logs/.
+
+[Extracted IR3 compiler counters](../results/dev.nxnative.android.peanuts/p5r-ir3-v6rc2-20261204-104133-stats.txt)
+
+## 2026-12-04: Persona 5 Royal Central Street draw-level trace
+
+Used the existing TUNED v6-rc2 build, Peanuts Native 0.1.10, slot 1
+(9/20) and the load camera. Enabled Turnip CSV tracepoints for command
+buffers, render passes, sysmem draw IBs and individual draws via
+debug.mesa.tu.gpu.tracepoint. The scene sample spans 1.804 seconds of GPU
+timestamps. Excluded the edge batches and selected the same 1440×810,
+150-draw, LRZ-enabled sysmem signatures as the earlier stage trace.
+Every selected pass had 150 complete draw ranges.
+
+| Pass | Instances | Median traced pass | Largest fragment variant share of draw time |
+|---|---:|---:|---:|
+| Two colors and depth, mixed UBWC (ny\|y) | 543 | 0.716 ms | 88.8% |
+| One color and depth, both UBWC (y-\|y) | 527 | 0.594 ms | 17.3% |
+
+The dominant compiled fragment variant for the mixed-UBWC pass is
+3a23efbd27ca784b5e8588877f91b0f938fbfd29496b29a99b844dbb99c9abcb.
+Its draw-time share was 88.1% and 89.7% in the two halves of the sample.
+Its 73,114 draws account for 89.8% of the pass's draw count, so the high
+time share mostly reflects frequency. The median draw duration using
+it was 3.28 µs. Its two vertex pairings accounted for 66.1% and 22.7%
+of all draw time in that pass. With the same fragment variant, their
+median draw durations were 3.07 and 5.10 µs, respectively.
+
+| Vertex variant paired with the dominant fragment variant | Draws | Median trace draw count field | Median draw duration |
+|---|---:|---:|---:|
+| 98fc8d4e9197a58008a6e7cb7d335c028d001e25753dab8bca58a2c0d8afc586 | 58,296 | 240 | 3.07 µs |
+| 765891b98a331e76d016e64df56999b5459876b60d50293811eb6b2243932a92 | 14,818 | 1,758 | 5.10 µs |
+
+The timestamp ranges include draw setup, geometry, shading and memory
+effects. Per-draw tracing can add overhead, so use the result to select
+a workload rather than to estimate FPS or assign time to a shader stage.
+Inspect these three compiled variants for register use, spills and texture
+operations before choosing a compiler toggle. The capture showed no
+isolated slow draw that accounts for a large share of pass time.
+
+Restored the three trace properties and brightness, stopped Peanuts
+Native and released the device lock.
+
+[Raw Turnip draw CSV (gzip)](../results/dev.nxnative.android.peanuts/p5r-central-street-v6rc2-drawtrace-20261204-103345-gpu-16706-1.csv.gz)
+
+## 2026-12-04: Persona 5 Royal Central Street scoped GMEM experiment
+
+Used Peanuts Native 0.1.10, the 9/20 slot 1 load camera and one TUNED-v6p5r
+binary based on v6-rc2. The test left all standard GMEM eligibility checks
+in place and tried GMEM only when the traced three-attachment, 150-draw
+pass matched and normal policy selected prefer_sysmem. Imported the ZIP
+through the Peanuts Native UI. Let the app finish preparing its shader cache
+for the new driver before the timed capture. Both runs were untraced.
+
+| Order | Target pass mode | FPS | GPU MHz / busy | Mcycles per frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | SYSMEM | 53.56 | 950 / 99.7% | 17.69 | [JSON](../results/dev.nxnative.android.peanuts/p5r-central-street-v6p5r-sysmem-ab1-20261204-041733.json) |
+| B1 | GMEM | 42.85 | 950 / 99.8% | 22.12 | [JSON](../results/dev.nxnative.android.peanuts/p5r-central-street-v6p5r-gmem-ab2-20261204-042030.json) |
+
+Both startup logs confirmed the intended mode and the same attachments.
+The uncompressed color slot used VK_FORMAT_B10G11R11_UFLOAT_PACK32
+(R11G11B10), with a mutable image and optimal tiling requested. The other
+color slot used VK_FORMAT_A2B10G10R10_UNORM_PACK32 and depth/stencil used
+VK_FORMAT_D32_SFLOAT_S8_UINT. Turnip reported a 4×3 tile grid. Both
+conditions showed the expected scene in the start and end stills.
+
+GMEM was 20.0% slower in this pair and estimated cycles per frame rose by
+25.0%. The on run reported 101 °C on the hottest CPU thermal zone in a
+separate cooldown.py spot check, with skin at 51.6 °C. Stopped after the
+first pair, so the thermal difference and effect size were not independently
+replicated. Keep prefer_sysmem for this pass. The follow-up with the most
+direct signal is a short draw-level trace of the expensive SYSMEM pass
+to find the shader or draw group that accounts for the most time.
+
+Verified v6-rc2 restored as the game's default choice, the experimental
+property cleared, brightness restored, Peanuts Native stopped and the device
+lock released. Local build and patch are in logs/p5r-pass-build/.
+
+## 2026-12-04: Persona 5 Royal Central Street GPU stage trace
+
+Peanuts Native 0.1.10, TUNED v6-rc2, slot 1 (9/20), at the default load
+camera. The existing Android build produced a Turnip u_trace CSV with
+debug.mesa.gpu.traces set to print_csv and a per-process, per-context file
+under Downloads. The capture used the normal driver and existing shader
+cache. Startup traces were excluded. The first attempts reached the network
+prompt with touch controls hidden or lost wireless ADB. The final run
+reached the saved scene with the controls visible.
+
+The scene window spans 5.64 seconds of GPU timestamps across 8,207 complete
+interior trace batches, with all range endpoints paired. The CSV exposes
+one frame marker across the entire sample, so durations below are sums
+of nested ranges, not per-frame averages. Tracing was used to locate
+work and the traced capture was not used for an FPS comparison.
+
+| GPU trace range | Total time | Share of command-buffer range time |
+|---|---:|---:|
+| Command buffers | 5,594 ms | 100% |
+| Render passes | 4,824 ms | 86.2% |
+| System-memory draw stages, inside render passes | 4,725 ms | 84.5% |
+| Depth/stencil image clears | 355 ms | 6.3% |
+| Compute | 217 ms | 3.9% |
+
+Two pass signatures at 1440×810 with 150 draws and LRZ enabled account
+for 2,325 ms, or 41.6% of the recorded command-buffer range time.
+The three-attachment signature (one color target without UBWC, one
+with UBWC, and compressed depth) appeared 1,817 times at a median of
+0.681 ms. The two-attachment signature (one compressed color target,
+an unused color slot and compressed depth) appeared 1,667 times at a
+median of 0.535 ms. Both appeared throughout the capture and logged
+the same sysmem selection reason, TU_AUTOTUNE_ALGO=prefer_sysmem.
+
+The next check is whether the heavier signature is eligible for GMEM and
+which image format and layout leave its color target uncompressed. If it
+can legally use GMEM, compare a toggle scoped to that pass signature in
+the same v6-rc2-based build. Use two untraced short A/B pairs with matching
+clock and camera, and inspect for rendering regressions. This trace
+establishes where the work is and does not show why the sysmem draws
+take that time or whether GMEM is faster.
+
+The driver properties were cleared, original brightness was verified,
+Peanuts Native was stopped and the device lock was released.
+
+[Raw Turnip CSV (gzip)](../results/dev.nxnative.android.peanuts/p5r-central-street-v6rc2-utrace-20261204-040151-gpu-8129-1.csv.gz)
+
+## 2026-12-03: Odyssey 2X, broader compression in Metro Kingdom
+
+Matched the daytime New Donk City ship-spawn view from the owner's save.
+Eden used the same `v6broad` binary and compression toggle as the Wooded
+Kingdom test below. Each launch verified `Res2X`, the custom Turnip library,
+and the requested compression state. The shader cache was prewarmed and each
+measurement followed 40 seconds at the camera. Start/end stills matched the
+reference view. Each 30-sample recording covered about 38–41 seconds of
+SurfaceFlinger frame presents.
+
+The G2 was charging and settled above the usual skin-temperature target
+after warm-up. All timed runs used the same adjusted cooldown limits:
+GPU 45 °C, CPU 55 °C, skin 44 °C, battery 37 °C, and at least 20% charge.
+The observed start-of-launch skin readings were about 43–44 °C.
+
+| Run | Broader rule | FPS / 1% low | GPU MHz / busy | Est. Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | Off | 35.36 / 30.00 | 677 / 80.21% | 15.351 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-metro-v6broad-off-ab1-20261203-135307.json) |
+| B1 | On | 36.95 / 30.00 | 633 / 79.34% | 13.590 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-metro-v6broad-on-ab2-20261203-135642.json) |
+| A2 | Off | 35.42 / 30.00 | 727 / 79.17% | 16.262 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-metro-v6broad-off-ab3-20261203-140014.json) |
+| B2 | On, background activity | 31.58 / 12.00 | 617 / 68.50% | 13.487 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-metro-v6broad-on-ab4-20261203-140537.json) |
+| A3 | Off, repeat | 29.95 / 20.00 | 671 / 73.83% | 16.548 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-metro-v6broad-off-ab5-20261203-141554.json) |
+| B3 | On, repeat | 29.97 / 20.00 | 628 / 64.91% | 13.605 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-metro-v6broad-on-ab6-20261203-141927.json) |
+
+B2's recording overlapped Android compiling the Play Store app and reporting
+critical memory pressure. Its GPU clock and busy ratio also fell during that
+window. B2 is retained above. The A3/B3 repeat had no logged background
+compilation or critical memory-pressure event, and both runs were about
+30 FPS. The off runs alone varied from 29.95 to 35.42 FPS. **Metro showed
+no repeatable FPS gain from the broader rule.** Estimated GPU work per frame
+fell 11.5% in the first pair and 17.8% on the repeat. The estimate uses sampled
+clock × busy per frame at the GPU governor's observed operating points, so
+its magnitude is approximate. Resolution scaling and Eden's CPU and frame
+pacing telemetry are the next checks for the remaining bottleneck.
+
+### Short Metro resolution check
+
+One 30-sample capture at each resolution with broader compression on, same
+fixed ship-spawn camera and the existing FIFO VSync setting. SurfaceFlinger
+windows were about 39 seconds. Eden logged `Res2X` at 2×. At native 1×, the
+per-game UI confirmed 720p/1080p and the startup trace omitted the resolution
+line. Both traces confirmed custom Turnip and the enabled broader rule. The
+runner retried the 1× capture after the first verification required that
+line. Neither timed capture showed logged ART compilation or critical
+memory pressure.
+
+| Resolution | FPS / 1% low | GPU MHz / busy | Est. Mcycles/frame | Raw run |
+|---|---:|---:|---:|---|
+| 2× | 37.00 / 30.00 | 633 / 79.25% | 13.559 | [JSON](../results/com.miHoYo.Yuanshen/smo-eden-metro-short-2x-broad-on-20261203-145009.json) |
+| 1× | 40.21 / 30.00 | 500 / 59.32% | 7.376 | [JSON](../results/com.miHoYo.Yuanshen/smo-eden-metro-short-1x-broad-on-20261203-150021.json) |
+
+Dropping to 1× cut estimated GPU work by about 46%. The observed FPS gain
+was only 3.21, within the same-scene variation in the earlier 2× test.
+Eden's GPU emulation thread averaged 95% of one CPU core at either resolution
+and `VulkanWorker` averaged 48% across three five-second samples per run.
+That points to an emulation or frame-pacing limit in this view, although
+the short comparison cannot identify the precise bottleneck.
+
+## 2026-12-03: Odyssey 2X, broader mutable-image compression on v6-rc2
+
+Can our Mesa base recover the Wooded Kingdom performance gap measured against R3?
+Ran two A–B pairs at the fixed ship-spawn camera in Eden 2X. All four runs used the
+same `v6broad` binary (Mesa `ade68f7f4f`, v6-rc2 patches 0001–0005 and
+[experimental 0008](../patches-exp/0008-tu-test-broader-mutable-ubwc-on-adreno-a22.patch),
+NDK r30 / API 34). `debug.mesa.rpg2.broad.mutable.ubwc=0/1` selected the
+existing or broader layout rule. The test build defaults to 0. The session
+prewarmed the shader cache, cooled before each launch and waited 40 seconds
+at the camera before each 30-sample capture.
+
+| Run | Broader rule | FPS | GPU MHz / busy | Est. Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | Off | 55.16 | 950 / 98.01% | 16.878 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6broad-off-ab1-20261203-100122.json) |
+| B1 | On | 60.00 | 831 / 79.42% | 11.006 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6broad-on-ab2-20261203-100432.json) |
+| A2 | Off | 54.62 | 950 / 98.14% | 17.069 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6broad-off-ab3-20261203-100741.json) |
+| B2 | On | 60.00 | 842 / 79.59% | 11.167 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6broad-on-ab4-20261203-101111.json) |
+
+The broader rule raised mean FPS from **54.89 to the 60 FPS cap** (+9.3%) and
+reduced estimated GPU work per frame from **16.97 to 11.09 Mcycles** (−34.7%).
+The estimate averages the sampled GPU MHz × busy fraction and divides by FPS,
+discarding the first two GPU samples. The enabled runs hit the cap at lower
+governed clocks, so the observed FPS gain is for the normal governor and the
+work reduction is a counter-based estimate. The enabled build reached the
+same frame cap as the prior R3 comparison in this scene.
+
+0008 extends the earlier experiment to keep the eligible tiled layout when a
+mutable image has an explicit view-format list with a channel-order swap.
+Both enabled startup traces showed 19-format lists on UBWC-eligible
+2560×1440 `R10G10B10A2_UNORM` and
+3200×1800 `R8G8B8A8_SRGB` images. Large images with explicit swaps are a
+plausible source of the gain beyond 0007. This comparison toggled the entire
+broader rule, so it did not measure their contribution separately. The four
+pairs of start/end stills showed the expected full frame.
+
+In a separate hands-on Eden playtest with `TUNED-v6broad-auto`, the owner
+reported that Odyssey appeared to hold 60 FPS at 2× once shaders had finished
+compiling. While walking in Wooded Kingdom, the owner saw distant environment
+shadows turn on and off. The flicker became less frequent on approach and
+disappeared up close. The owner supplied a compression-on clip and reference
+still. Mario approaches a clearing with two green tanks through an ivy-lined
+passage with a sign on the left. The approach before the tanks fire
+(approximately 0.8–3.0 s into the clip) gives a view to match.
+
+In the owner's follow-up comparison, v6-rc2 and StevenMXZ R3 also showed the
+distant shadow flicker. Mr Purple T30 was the only tested driver on which the
+owner did not see it, and ran at roughly 45 FPS in that check. These are
+hands-on observations. Of these runs, only the v6broad-auto clip was supplied.
+The flicker also occurs on the v6-rc2 baseline. Its cause and any difference in
+frequency or severity between drivers remain open.
+
+In a separate BOTW playtest, the owner reported no unusual rendering with
+`TUNED-v6broad-auto` and said performance felt similar. This was a brief
+hands-on check without a timed comparison or a recording.
+
+After the suggested Persona 5 Royal comparison, the owner reported no
+noticeable difference. No frame telemetry or video was supplied for that
+check.
+
+## 2026-12-03: Odyssey 2X, R3's mutable-image patch isolated
+
+Rebuilt StevenMXZ's v40 source at Mesa `c5ef4bdfab` with **NDK r29 and Android API
+35**, as identified in the official release ELF note. The only source difference
+between the two test variants was the [tagged mutable-image patch](https://github.com/StevenMXZ/Adreno-Tools-Drivers/blob/v40/patches/common/tu-vauzi-mutable-ubwc.patch).
+Both rendered the full 2X frame. The local binaries differ from the released
+binary. Eden clears shader caches on driver changes, so each run waited 75
+seconds at the Wooded Kingdom ship spawn before the 30-sample capture
+(about 38 seconds of frame presents).
+
+| Run | R3 mutable patch | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | Off | 47.02 | 950 / 98.55% | 19.911 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-r3-v40-r29-mutable-off-ab1-20261203-091622.json) |
+| B1 | On | 60.00 | 950 / 87.05% | 13.782 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-r3-v40-r29-mutable-on-ab2-20261203-092155.json) |
+| A2 | Off | 47.61 | 950 / 98.51% | 19.658 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-r3-v40-r29-mutable-off-ab3-20261203-092729.json) |
+| B2 | On | 59.32 | 950 / 90.42% | 14.480 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-r3-v40-r29-mutable-on-ab4-20261203-093316.json) |
+
+The patch raised mean FPS from **47.31 to 59.66** (+26.1%) and cut estimated
+GPU work from **19.78 to 14.13 Mcycles/frame** (−28.6%) within the R3 build.
+That puts the patched rebuild in the range of the original R3 result. Start
+and end stills matched the full reference view. The v6-rc2 experiment above
+also reached the frame cap. A video flicker check remains open.
+
+Early rebuilds at r30/API 36 cropped the gameplay to the upper-left quarter
+in both conditions. Adding the A22 swapchain compression request to the
+patch-off r30 variant left the crop in place. Matching the release toolchain
+and API produced a valid test. The effect of changing the compiler and API
+target independently remains untested.
+
+## 2026-12-03: Odyssey 2X, `prefer_sysmem` versus `bandwidth`
+
+Same TUNED v6-rc2 binary, Eden 2X, Wooded Kingdom ship spawn and fixed camera.
+Set `debug.mesa.tu.autotune.algo` before restarting Eden. Turnip startup logs
+confirmed both requested modes. All runs held 950 MHz.
+
+| Run | Driver and policy | FPS | GPU busy | Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | v6-rc2, `prefer_sysmem` | 54.36 | 97.93% | 17.113 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6rc2-prefer_sysmem-ab1-20261203-034809.json) |
+| B1 | v6-rc2, `bandwidth` | 52.00 | 98.37% | 17.972 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6rc2-bandwidth-ab2-20261203-035103.json) |
+| A2 | v6-rc2, `prefer_sysmem` | 54.30 | 98.23% | 17.184 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6rc2-prefer_sysmem-ab3-20261203-035409.json) |
+| B2 | v6-rc2, `bandwidth` | 51.63 | 98.37% | 18.099 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6rc2-bandwidth-ab4-20261203-035731.json) |
+| Reference | StevenMXZ R3 release, default | 58.82 | 95.35% | 15.401 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-r3-policy-reference-20261203-040429.json) |
+
+Switching v6-rc2 to `bandwidth` reduced mean FPS from 54.33 to 51.82 (−4.6%) and
+increased estimated GPU work per frame by 5.2%. R3 reproduced its lead in a
+same-session reference run, so adopting its render-pass policy alone does not
+account for that lead.
+
+Local reproductions from StevenMXZ's v40 tag at Mesa `c5ef4bdfab` used the same
+isolated build tree and local Android NDK for both variants. Both rendered only
+the top-left quarter at 2X, with and without the tagged mutable-image patch.
+The installed R3 release rendered the full frame in the reference run above.
+The visual guard rejected both r30/API 36 reproductions before recording.
+See the r29/API 35 test above for the successful comparison.
+
+## 2026-12-03: Patch 0007 on/off in Eden, Super Mario Odyssey at 2X
+
+Wooded Kingdom ship spawn, fixed load camera, two A–B pairs with one v6mu build.
+Eden's per-game driver picker confirmed v6mu and every launch logged the custom
+Turnip library and `Res2X`. The enabled launches logged a compressed 1280×720
+RGBA8 UNORM mutable image without a format list. The disabled launches had zero
+activation lines. The GPU held 950 MHz and bypass charging held at 76%.
+
+| Run order | 0007 | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | Off | 54.29 | 950 / 98.15% | 17.174 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6mu-ubwcoff-ab1-20261203-022255.json) |
+| B1 | On | 55.55 | 950 / 98.18% | 16.792 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6mu-ubwcon-ab2-20261203-022612.json) |
+| A2 | Off | 54.97 | 950 / 98.09% | 16.954 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6mu-ubwcoff-ab3-20261203-023443.json) |
+| B2 | On | 53.81 | 950 / 98.34% | 17.362 | [JSON](../results/com.miHoYo.Yuanshen/smo2x-eden-v6mu-ubwcon-ab4-20261203-023817.json) |
+
+The enabled condition gained 1.26 FPS in the first pair and lost 1.16 FPS in
+the second. The means were 54.63 FPS off and 54.68 FPS on, with about 17.1
+Mcycles/frame in either condition. This implementation produced no repeatable
+gain and left the historical gap to R3 open. Start and end screenshots showed
+matching views and expected rendering. The 30-sample recorder covered about 39
+seconds of frame presents per run.
+
+## 2026-12-03: Patch 0007 on/off in Peanuts Native
+
+Imported the TUNED-v6mu ZIP through the per-game GPU driver picker. Both conditions
+used the same Mesa `ade68f7f4f` binary with patches 0001–0005 and 0007. Set
+`debug.mesa.tu.mutable.ubwc` to `0` or `1` before restarting Peanuts Native.
+The app's loader reported v6mu. Turnip logged a compressed mutable image with a format
+list in both games with the patch enabled. Swapchain UBWC from patch 0005 is separate
+and remained enabled in the comparison.
+
+### BOTW, Kakariko Village facing the village
+
+Same save and right-stick camera pan as the driver comparison below. The first
+compressed mutable image logged was 1280×720 RGBA8 UNORM. The activation line
+appeared in both enabled launches and was absent in both disabled launches.
+
+| Run order | 0007 | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | Off | 53.23 | 950 / 86.32% | 15.406 | [JSON](../results/dev.nxnative.android.peanuts/botw-peanuts-v6mu-ubwcoff-ab1-20261203-013450.json) |
+| B1 | On | 52.98 | 950 / 86.42% | 15.496 | [JSON](../results/dev.nxnative.android.peanuts/botw-peanuts-v6mu-ubwcon-ab2-20261203-013733.json) |
+| A2 | Off | 53.29 | 950 / 86.25% | 15.375 | [JSON](../results/dev.nxnative.android.peanuts/botw-peanuts-v6mu-ubwcoff-ab3-20261203-014020.json) |
+| B2 | On | 52.44 | 950 / 86.19% | 15.613 | [JSON](../results/dev.nxnative.android.peanuts/botw-peanuts-v6mu-ubwcon-ab4-20261203-014310.json) |
+
+Enabling the patch lowered the mean present rate from 53.26 to 52.71 FPS (1.0%)
+and raised estimated GPU work per frame by about 1.1%. Both pairs moved in the
+same direction. The measured effect was small and this scene showed no benefit.
+
+### Persona 5 Royal, Shibuya Central Street
+
+Same slot 1 and fixed load camera. The first compressed mutable image logged was
+1440×810 R11G11B10 float. Both enabled launches reported the activation before the
+recording. Peanuts Native logged enough during these runs for the early lines to
+roll out of the Android buffer by the final check. The runner now saves the
+pre-recording snapshot separately. Both disabled launches had zero activation lines.
+
+| Run order | 0007 | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | Off | 53.68 | 950 / 99.63% | 17.633 | [JSON](../results/dev.nxnative.android.peanuts/p5r-peanuts-v6mu-ubwcoff-ab1-20261203-015030.json) |
+| B1 | On | 53.81 | 950 / 99.73% | 17.607 | [JSON](../results/dev.nxnative.android.peanuts/p5r-peanuts-v6mu-ubwcon-ab2-20261203-015416.json) |
+| A2 | Off | 53.52 | 950 / 99.69% | 17.695 | [JSON](../results/dev.nxnative.android.peanuts/p5r-peanuts-v6mu-ubwcoff-ab3-20261203-015807.json) |
+| B2 | On | 53.83 | 950 / 99.68% | 17.593 | [JSON](../results/dev.nxnative.android.peanuts/p5r-peanuts-v6mu-ubwcon-ab4-20261203-020440.json) |
+
+The mean moved from 53.60 to 53.82 FPS, a 0.4% difference. Estimated GPU work
+per frame changed by about the same fraction. This is effectively a tie.
+
+Start and end screenshots in both games showed the expected scene and UI with the
+patch enabled. Visual coverage was limited to still captures. Both batches used the
+standard 30-sample recorder, which covered 36.5–37.0 seconds of frame presents.
+
+## 2026-12-03: Peanuts Native, TUNED v6-rc2 vs Balemuni Apex v2
+
+Peanuts Native 0.1.10 uses package `dev.nxnative.android.peanuts`. Long-press a game card
+and open **Graphics → GPU driver** to select its next-launch driver. Both games were set
+to TUNED v6-rc2, Docked, 1× and SGSR 1. The running game presents to the
+`GameActivity](BLAST)` SurfaceFlinger layer, which reports frame rates consistent with
+the app's on-screen counter. The driver picker flags StevenMXZ R3 for striped pictures
+and broken menus on this device. In a BOTW launch on TurnipZ 0.4.0, the save list
+thumbnails rendered but the slot labels were blank. The confirmation screen was also
+missing its save name and button labels. The same confirmation displayed those labels
+on v6-rc2.
+
+| Pilot, fixed position and camera after loading | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---:|---:|---:|---|
+| BOTW, Kakariko Village rooftop | 59.6 | 950 / 86.6% | 13.8 | [JSON](../results/dev.nxnative.android.peanuts/botw-kakariko-v6rc2-pilot-20261203-003023.json) |
+| Persona 5 Royal, Central Street, slot 1 (9/20) | 52.8 | 950 / 99.7% | 17.9 | [JSON](../results/dev.nxnative.android.peanuts/p5r-central-street-v6rc2-pilot-20261203-003342.json) |
+
+Kakariko at the load camera was close to the 60 FPS cap, so use GPU work per frame
+there. Central Street saturated the GPU below the cap. The nominal 30-sample recordings
+spanned about 37 seconds of presents because each sampling cycle adds read overhead.
+Battery held at 76% with bypass charging. The OLED test read back brightness 1 in manual
+mode and restored the original brightness 34, manual.
+
+### BOTW, Kakariko Village with the camera panned right
+
+From the same save, the right stick was swept horizontally from (1760,919) to (1865,919)
+over 2.3 seconds on the 1920×1080 touch overlay. This exposed more of the village while
+Link stayed in place. Apex was warmed separately before the timed batch. Each timed
+run started after clearing the cooldown thresholds and reloading the same save.
+
+| Run order | Driver | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | v6-rc2 | 52.79 | 950 / 86.1% | 15.50 | [JSON](../results/dev.nxnative.android.peanuts/botw-kakariko-village-v6rc2-ab1-20261203-004638.json) |
+| B1 | Balemuni Apex v2 | 45.55 | 950 / 87.8% | 18.31 | [JSON](../results/dev.nxnative.android.peanuts/botw-kakariko-village-apex-ab2-20261203-005336.json) |
+| A2 | v6-rc2 | 52.69 | 950 / 86.1% | 15.52 | [JSON](../results/dev.nxnative.android.peanuts/botw-kakariko-village-v6rc2-ab3-20261203-005629.json) |
+| B2 | Balemuni Apex v2 | 46.36 | 950 / 88.1% | 18.05 | [JSON](../results/dev.nxnative.android.peanuts/botw-kakariko-village-apex-ab4-20261203-005935.json) |
+
+v6-rc2 averaged 52.74 FPS versus 45.95 on Apex, a 14.8% lead, with 14.7% less estimated
+GPU work per frame. Both drivers ran below the 60 FPS cap. This comparison measures
+complete driver builds.
+
+### Persona 5 Royal, Shibuya Central Street
+
+Slot 1 (9/20, after school), fixed load camera, with pedestrians moving through the
+scene. As in BOTW, Apex was warmed separately and the same cooldown thresholds
+applied before each timed launch.
+
+| Run order | Driver | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---|
+| A1 | v6-rc2 | 53.55 | 950 / 99.6% | 17.68 | [JSON](../results/dev.nxnative.android.peanuts/p5r-central-street-v6rc2-ab1-20261203-010315.json) |
+| B1 | Balemuni Apex v2 | 52.41 | 950 / 99.7% | 18.07 | [JSON](../results/dev.nxnative.android.peanuts/p5r-central-street-apex-ab2-20261203-011401.json) |
+| A2 | v6-rc2 | 52.80 | 950 / 99.7% | 17.94 | [JSON](../results/dev.nxnative.android.peanuts/p5r-central-street-v6rc2-ab3-20261203-011756.json) |
+| B2 | Balemuni Apex v2 | 52.84 | 950 / 99.7% | 17.92 | [JSON](../results/dev.nxnative.android.peanuts/p5r-central-street-apex-ab4-20261203-012153.json) |
+
+Both drivers saturated the GPU and averaged about 53 FPS. Pair one favored v6-rc2
+by 1.14 FPS and pair two was effectively tied. The batch is inconclusive for
+a performance difference. Patch 0007 remains a separate test requiring v6mu.
 
 ## 2026-11-24: StevenMXZ Turnip v27.0.0-R3 and GameHub "Rutabaga" vs v6-rc2
 
@@ -43,13 +607,30 @@ mention is not exposed on the A22.
   The Odyssey 2X rounds above ran between 21% and 6%, stayed at the full 950 MHz and agree
   between rounds.
 
-**Why R3 is faster: compression on "mutable" images.** For the A22, R3 changes three things over
-upstream: UBWC screen buffers (like our 0005), gralloc fixes, and *"keep UBWC on mutable
-images"* (ported by StevenMXZ from Vauzi-17's Turnip-Z). Upstream only keeps compression on
+**A possible contributor to R3's lead: compression on mutable images.** The v40 build
+includes a common mutable-image UBWC patch and Android gralloc changes. The tagged
+swapchain script sets the vendor compression request specifically for A8xx. The
+G2's A22 maps to FD735, so that script does not establish compressed swapchain
+allocation on this device. R3's One UI UBWC hint is scoped to FD740. Sources:
+[v40 build](https://github.com/StevenMXZ/Adreno-Tools-Drivers/blob/v40/build_turnip.sh),
+[swapchain script](https://github.com/StevenMXZ/Adreno-Tools-Drivers/blob/v40/patches/android/add_ubwc_swapchain_usage.py),
+[FD740 patch](https://github.com/StevenMXZ/Adreno-Tools-Drivers/blob/v40/patches/a7xx/0001-oneui-ubwc-hint.patch).
+
+R3's broader mutable policy (ported by StevenMXZ from Vauzi-17's Turnip-Z) removes
+the upstream swapped-view fallback and the per-view UBWC check for compatible
+format classes. Patch 0007 still falls back for explicitly listed swapped views
+and makes its change only on A22. Upstream only keeps compression on
 mutable-format images on A7xx gen3 chips (`ubwc_all_formats_compatible`). On gen2 (the A22) it
 drops compression, and when the app gives no format list it also drops tiling (fully linear). The
 device log confirms Eden hits exactly this case: its render targets are mutable `R8G8B8A8_UNORM`
 images with **no format list**.
+
+Other source differences are upstream `bandwidth` render-pass selection in R3
+versus this project's A22 `prefer_sysmem` default, and upstream shader-preamble
+optimization versus patch 0004. The local Mesa history places R3's `c5ef4bdfab`
+54 commits before `ade68f7f4f`, both dated November 23. The r29/API 35 test above
+isolates a large gain from the mutable-image policy on R3's base. The contribution
+of its individual layout decisions remains open.
 
 Experimental patch `patches-exp/0007` (own implementation, A22 only, `TU_MUTABLE_UBWC=0` /
 `debug.mesa.tu.mutable.ubwc=0` turns it off) keeps tiling and compression on such images unless
@@ -63,10 +644,8 @@ capped at 684 MHz** (the G2 shut down right after):
 | v6-rc2 | 47.9 | 14.01 |
 | v6-rc2 + 0007 | 48.4 | 13.86 |
 
-Measured under those conditions it's **untested**, not "+1%"; whether 0007 explains R3's lead is open. GPU work per frame
-also isn't comparable across clocks (v6-rc2 reads 17.0 at 950 MHz but 14.0 at 684 MHz).
-**Still to do:** one pair at full clock (on the charger). If 0007 matches R3 there and play-tests
-clean, it becomes a candidate for v6.
+GPU work per frame varies across clocks (v6-rc2 reads 17.0 at 950 MHz and 14.0 at 684 MHz).
+See the 2026-12-03 same-build Odyssey A–B pairs above for the full-clock test of 0007.
 
 **Credit:** StevenMXZ (Turnip v27.0.0-R3; the mutable-UBWC idea in his build is a port of
 Vauzi-17's Turnip-Z change). GameHub / The412Banner for the Rutabaga builds. 0007 is my own

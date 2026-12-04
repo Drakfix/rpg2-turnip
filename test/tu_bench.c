@@ -9,6 +9,7 @@
  *   drawcalls  1 render pass, 10000 small depth-tested quads           (driver CPU overhead)
  *   multipass  40 render passes on 960x540 targets, LOAD/STORE + sample
  *              of the previous target, 3 draws each                    (emulator-like pass churn)
+ *   p5r_cost   1440x810 two-factor test of dependent SFU math and second color output
  *   pipelines  150 uncached graphics pipeline compiles                 (shader-compile stutter)
  *   subpass    1 render pass, 2 subpasses: 12 depth-tested G-buffer draws into two transient
  *              colour targets, then a fullscreen lighting draw reading them as input
@@ -17,6 +18,10 @@
  *              attachment                                               (MSAA resolve)
  *   subpass and resolve are the cases where GMEM should beat SYSMEM; they are not part of
  *   "all" (run them by name, or "gmemcases" for both).
+ *
+ * TU_BENCH_COST_VIEW_LIST=1 gives p5r_cost a same-swizzle mutable view list,
+ * so Turnip's experimental layout toggle can vary UBWC without changing tiling.
+ * TU_BENCH_COST_SMALL_DRAWS=1 draws each quad in one cell of a 4x4 grid.
  *
  * TU_BENCH_DUMP=<prefix> also writes each scenario's final image (frame 0, raw RGBA8) to
  * <prefix>-<name>.rgba, to compare GMEM vs SYSMEM rendering (or two drivers) pixel by pixel.
@@ -28,6 +33,7 @@
 #include <vulkan/vulkan.h>
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,6 +47,7 @@
 #include "tex_frag.h"
 #include "gbuf_frag.h"
 #include "light_frag.h"
+#include "p5r_cost_frag.h"
 
 struct hw_module_t;
 struct hw_device_t;
@@ -100,7 +107,9 @@ static VkInstance inst;
    X(vkCreateDescriptorPool) X(vkAllocateDescriptorSets)                      \
    X(vkUpdateDescriptorSets) X(vkCreateSampler) X(vkCmdNextSubpass)            \
    X(vkCreateBuffer) X(vkGetBufferMemoryRequirements) X(vkBindBufferMemory)   \
-   X(vkMapMemory) X(vkCmdCopyImageToBuffer)
+   X(vkMapMemory) X(vkCmdCopyImageToBuffer)                                     \
+   X(vkCreateQueryPool) X(vkCmdResetQueryPool) X(vkCmdWriteTimestamp)           \
+   X(vkGetQueryPoolResults)
 #define DECL(n) static PFN_##n n;
 FUNCS(DECL)
 #define LOAD(n)                                                               \
@@ -148,12 +157,16 @@ struct target {
    VkImageView view;
 };
 
-static struct target make_image_ms(uint32_t w, uint32_t h, VkFormat fmt, VkImageUsageFlags usage,
-                                   VkImageAspectFlags aspect, VkSampleCountFlagBits samples)
+static struct target make_image_with_flags(uint32_t w, uint32_t h, VkFormat fmt,
+                                           VkImageUsageFlags usage, VkImageAspectFlags aspect,
+                                           VkSampleCountFlagBits samples, VkImageCreateFlags flags,
+                                           const void *next)
 {
    struct target t;
    VkImageCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+                           .pNext = next,
                            .imageType = VK_IMAGE_TYPE_2D,
+                           .flags = flags,
                            .format = fmt,
                            .extent = {w, h, 1},
                            .mipLevels = 1,
@@ -178,6 +191,12 @@ static struct target make_image_ms(uint32_t w, uint32_t h, VkFormat fmt, VkImage
                                .subresourceRange = {aspect, 0, 1, 0, 1}};
    CHECK(vkCreateImageView(dev, &vi, NULL, &t.view));
    return t;
+}
+
+static struct target make_image_ms(uint32_t w, uint32_t h, VkFormat fmt, VkImageUsageFlags usage,
+                                   VkImageAspectFlags aspect, VkSampleCountFlagBits samples)
+{
+   return make_image_with_flags(w, h, fmt, usage, aspect, samples, 0, NULL);
 }
 
 static struct target make_image(uint32_t w, uint32_t h, VkFormat fmt, VkImageUsageFlags usage,
@@ -446,6 +465,168 @@ static double gpu_mhz(void)
    return atof(buf) / 1e6;
 }
 
+static VkRenderPass make_cost_pass(const VkFormat formats[2], bool second_output)
+{
+   VkAttachmentDescription attachments[2];
+   for (unsigned i = 0; i < 2; i++) {
+      attachments[i] = (VkAttachmentDescription){
+         .format = formats[i],
+         .samples = VK_SAMPLE_COUNT_1_BIT,
+         .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+         .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+         .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+         .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+         .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+         .finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+      };
+   }
+   VkAttachmentReference colors[2] = {
+      {0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL},
+      {second_output ? 1 : VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL},
+   };
+   VkSubpassDescription subpass = {
+      .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
+      .colorAttachmentCount = 2, .pColorAttachments = colors,
+   };
+   VkRenderPassCreateInfo info = {
+      .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
+      .attachmentCount = 2, .pAttachments = attachments,
+      .subpassCount = 1, .pSubpasses = &subpass,
+   };
+   VkRenderPass pass;
+   CHECK(vkCreateRenderPass(dev, &info, NULL, &pass));
+   return pass;
+}
+
+static double time_cost_pass(VkRenderPassBeginInfo *begin, VkPipeline pipeline,
+                             VkQueryPool queries, uint64_t timestamp_mask, float timestamp_period,
+                             bool small_draws)
+{
+   VkCommandBufferBeginInfo cbi = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+   CHECK(vkResetCommandBuffer(cb, 0));
+   CHECK(vkBeginCommandBuffer(cb, &cbi));
+   vkCmdResetQueryPool(cb, queries, 0, 2);
+   vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, queries, 0);
+   vkCmdBeginRenderPass(cb, begin, VK_SUBPASS_CONTENTS_INLINE);
+   vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+   for (int i = 0; i < 8 * scale; i++) {
+      struct pc constants = {{(i & 7) / 64.0f, 0, 0, 1}, {2, 2, -1, -1}, 0.5f};
+      if (small_draws) {
+         constants.xform[0] = constants.xform[1] = 0.5f;
+         constants.xform[2] += 0.5f * (i % 4);
+         constants.xform[3] += 0.5f * ((i / 4) % 4);
+      }
+      push(&constants);
+      vkCmdDraw(cb, 6, 1, 0, 0);
+   }
+   vkCmdEndRenderPass(cb);
+   vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, queries, 1);
+   CHECK(vkEndCommandBuffer(cb));
+   VkSubmitInfo submit = {
+      .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &cb,
+   };
+   CHECK(vkQueueSubmit(queue, 1, &submit, VK_NULL_HANDLE));
+   CHECK(vkQueueWaitIdle(queue));
+   uint64_t stamps[2];
+   CHECK(vkGetQueryPoolResults(dev, queries, 0, 2, sizeof(stamps), stamps,
+                               sizeof(stamps[0]), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT));
+   return ((stamps[1] - stamps[0]) & timestamp_mask) * (double)timestamp_period / 1e6;
+}
+
+static void run_p5r_cost(int frames, uint32_t timestamp_bits, float timestamp_period,
+                         bool explicit_view_list)
+{
+   if (!timestamp_bits || timestamp_period <= 0.0f) {
+      printf("FAIL graphics queue has no usable GPU timestamps\n");
+      _exit(3);
+   }
+   const uint64_t timestamp_mask = timestamp_bits >= 64 ? UINT64_MAX : (1ull << timestamp_bits) - 1;
+   enum { CW = 1440, CH = 810 };
+   const VkFormat formats[2] = {VK_FORMAT_B10G11R11_UFLOAT_PACK32, VK_FORMAT_A2B10G10R10_UNORM_PACK32};
+   const VkFormat view_formats[] = {formats[0], VK_FORMAT_R32_UINT};
+   const VkImageFormatListCreateInfo view_list = {
+      .sType = VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO,
+      .viewFormatCount = 2, .pViewFormats = view_formats,
+   };
+   const struct target color0 = make_image_with_flags(
+      CW, CH, formats[0], VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+      VK_IMAGE_ASPECT_COLOR_BIT, VK_SAMPLE_COUNT_1_BIT, VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT,
+      explicit_view_list ? &view_list : NULL);
+   const struct target color1 = make_image(
+      CW, CH, formats[1], VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+   VkImageView views[] = {color0.view, color1.view};
+
+   VkShaderModuleCreateInfo smi = {
+      .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+      .codeSize = sizeof(p5r_cost_frag), .pCode = p5r_cost_frag,
+   };
+   VkShaderModule fs;
+   CHECK(vkCreateShaderModule(dev, &smi, NULL, &fs));
+   VkRenderPassBeginInfo begins[2];
+   VkPipeline pipelines[4];
+   for (unsigned outputs = 0; outputs < 2; outputs++) {
+      VkRenderPass pass = make_cost_pass(formats, outputs != 0);
+      VkFramebufferCreateInfo fbi = {
+         .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO, .renderPass = pass,
+         .attachmentCount = 2, .pAttachments = views, .width = CW, .height = CH, .layers = 1,
+      };
+      VkFramebuffer framebuffer;
+      CHECK(vkCreateFramebuffer(dev, &fbi, NULL, &framebuffer));
+      begins[outputs] = (VkRenderPassBeginInfo){
+         .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+         .renderPass = pass, .framebuffer = framebuffer, .renderArea = {{0, 0}, {CW, CH}},
+      };
+      for (unsigned math = 0; math < 2; math++) {
+         spec_mode = math;
+         pipelines[2 * outputs + math] = make_pipeline_ex(
+            pass, fs, 0, 0, CW, CH, 1, (struct pipe_ex){.color_count = 2});
+      }
+   }
+   spec_mode = 0;
+
+   VkQueryPoolCreateInfo qpi = {
+      .sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
+      .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 2,
+   };
+   VkQueryPool queries;
+   CHECK(vkCreateQueryPool(dev, &qpi, NULL, &queries));
+   double *times = calloc(frames, sizeof(*times));
+   if (!times) {
+      printf("FAIL allocating GPU timing samples\n");
+      _exit(3);
+   }
+
+   /* Each cell occupies each position once. Leave the first quarter as warm-up. */
+   static const unsigned order[4][4] = {{0, 1, 3, 2}, {1, 2, 0, 3}, {2, 3, 1, 0}, {3, 0, 2, 1}};
+   const int warm = frames / 4;
+   const char *small_draw_option = getenv("TU_BENCH_COST_SMALL_DRAWS");
+   const bool small_draws = small_draw_option && !strcmp(small_draw_option, "1");
+   printf("COST_SETUP width=%d height=%d draws=%d samples_per_cell=%d view_list=%d small_draws=%d\n",
+          CW, CH, 8 * scale, frames - warm, explicit_view_list, small_draws);
+   for (unsigned round = 0; round < 4; round++) {
+      for (unsigned block = 0; block < 4; block++) {
+         unsigned condition = order[round][block];
+         double total_clock = 0.0;
+         for (int f = 0; f < frames; f++) {
+            double elapsed = time_cost_pass(&begins[condition / 2], pipelines[condition],
+                                            queries, timestamp_mask, timestamp_period, small_draws);
+            double clock = gpu_mhz();
+            if (f >= warm) {
+               times[f - warm] = elapsed;
+               total_clock += clock;
+               printf("COST_SAMPLE round=%u outputs=%u sfu=%u gpu_ms=%.4f gpu_mhz=%.0f\n",
+                      round + 1, condition / 2 + 1, condition % 2, elapsed, clock);
+            }
+         }
+         printf("COST round=%u outputs=%u sfu=%u gpu_ms=%.4f gpu_mhz=%.0f\n",
+                round + 1, condition / 2 + 1, condition % 2, median(times, frames - warm),
+                total_clock / (frames - warm));
+         fflush(stdout);
+      }
+   }
+   free(times);
+}
+
 static void dump_image(const char *name, void (*rec)(int))
 {
    const char *prefix = getenv("TU_BENCH_DUMP");
@@ -565,6 +746,9 @@ int main(int argc, char **argv)
    }
    int frames = argc > 2 ? atoi(argv[2]) : 80;
    const char *only = argc > 3 && strcmp(argv[3], "all") ? argv[3] : NULL;
+   const bool cost_scenario = only && !strcmp(only, "p5r_cost");
+   const char *cost_view_option = getenv("TU_BENCH_COST_VIEW_LIST");
+   const bool explicit_cost_views = cost_scenario && cost_view_option && !strcmp(cost_view_option, "1");
    if (argc > 4) scale = atoi(argv[4]);
    if (scale < 1) scale = 1;
    if (frames < 8) frames = 8;
@@ -591,7 +775,7 @@ int main(int argc, char **argv)
    }
    VkApplicationInfo app = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
                             .pApplicationName = "tu_bench",
-                            .apiVersion = VK_API_VERSION_1_1};
+                            .apiVersion = explicit_cost_views ? VK_API_VERSION_1_2 : VK_API_VERSION_1_1};
    VkInstanceCreateInfo ici = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
                                .pApplicationInfo = &app};
    CHECK(create_instance(&ici, NULL, &inst));
@@ -754,6 +938,10 @@ int main(int argc, char **argv)
    VkShaderModule fs_simple, fs_heavy, fs_tex;
    smi.codeSize = sizeof(quad_vert); smi.pCode = quad_vert;
    CHECK(vkCreateShaderModule(dev, &smi, NULL, &vs_mod));
+   if (cost_scenario) {
+      run_p5r_cost(frames, qf[qfi].timestampValidBits, props.limits.timestampPeriod, explicit_cost_views);
+      return 0;
+   }
    smi.codeSize = sizeof(simple_frag); smi.pCode = simple_frag;
    CHECK(vkCreateShaderModule(dev, &smi, NULL, &fs_simple));
    smi.codeSize = sizeof(heavy_frag); smi.pCode = heavy_frag;

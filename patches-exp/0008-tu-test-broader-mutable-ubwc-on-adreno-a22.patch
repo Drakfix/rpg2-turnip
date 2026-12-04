@@ -1,0 +1,72 @@
+diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
+index 5babdee3..79c474fc 100644
+--- a/src/freedreno/vulkan/tu_image.cc
++++ b/src/freedreno/vulkan/tu_image.cc
+@@ -9,6 +9,8 @@
+ 
+ #include "tu_image.h"
+ 
++#include <atomic>
++
+ #include "drm-uapi/drm_fourcc.h"
+ 
+ #include "util/format/u_format.h"
+@@ -481,6 +483,46 @@ format_list_has_swaps(const VkImageFormatListCreateInfo *fmt_list)
+    return false;
+ }
+ 
++/* Test mutable color layouts on A22 only. The caller handles format pairs
++ * that require different block dimensions before bypassing the fallback.
++ */
++static bool
++a22_test_broad_mutable_layout(const struct tu_device *device)
++{
++   if ((uint32_t) device->physical_device->dev_id.chip_id != 0x43030b00u)
++      return false;
++
++   static const bool enabled = [] {
++      bool requested = debug_get_bool_option("RPG2_BROAD_MUTABLE_UBWC", false);
++      mesa_logi("RPG2: broad mutable layout %s", requested ? "enabled" : "disabled");
++      return requested;
++   }();
++   return enabled;
++}
++
++static void
++a22_log_retained_mutable_layout(const VkImageCreateInfo *create_info,
++                                const VkImageFormatListCreateInfo *formats,
++                                bool ubwc)
++{
++   bool explicit_swap = formats && formats->viewFormatCount &&
++                        format_list_has_swaps(formats);
++   static std::atomic_uint swap_examples{0};
++   static std::atomic_uint other_examples{0};
++   auto &examples = explicit_swap ? swap_examples : other_examples;
++   if (examples.fetch_add(1, std::memory_order_relaxed) >= 8)
++      return;
++
++   uint32_t count = formats ? formats->viewFormatCount : 0;
++   mesa_logi("RPG2: mutable layout retained %ux%u %s views=%u first=%u second=%u "
++             "explicit_swap=%u ubwc_candidate=%u",
++             create_info->extent.width, create_info->extent.height,
++             util_format_name(vk_format_to_pipe_format(create_info->format)),
++             count, count ? (unsigned) formats->pViewFormats[0] : 0,
++             count > 1 ? (unsigned) formats->pViewFormats[1] : 0,
++             (unsigned) explicit_swap, (unsigned) ubwc);
++}
++
+ static bool
+ format_list_has_uncompressed_format(
+    const VkImageFormatListCreateInfo *fmt_list)
+@@ -627,6 +669,11 @@ tu_image_init(struct tu_device *device, struct tu_image *image,
+             }
+             ubwc_enabled = false;
+             force_linear_tile = true;
++         } else if (!mutable_ubwc_fc &&
++                    !format_list_reinterprets_r8g8_r16(
++                        vk_format_to_pipe_format(image->vk.format), fmt_list) &&
++                    a22_test_broad_mutable_layout(device)) {
++            a22_log_retained_mutable_layout(pCreateInfo, fmt_list, ubwc_enabled);
+          } else if (!mutable_ubwc_fc) {
+             if (ubwc_enabled) {
+                if (fmt_list && fmt_list->viewFormatCount == 2) {

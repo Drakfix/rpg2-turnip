@@ -1,0 +1,27 @@
+Native code for unnamed FRAG shader (null) with blake3 3a23efbd27ca784b5e8588877f91b0f938fbfd29496b29a99b844dbb99c9abcb:
+; FRAG prog 59/1: 56 instr, 7 nops, 49 non-nops, 1 mov, 0 cov, 100 dwords
+; FRAG prog 59/1: 10 last-baryf, 0 last-helper, 0 half, 6 full, 8 constlen
+; FRAG prog 59/1: 8 cat0, 1 cat1, 28 cat2, 11 cat3, 8 cat4, 0 cat5, 0 cat6, 0 cat7
+; FRAG prog 59/1: 30 sstall, 3 (ss), 0 systall, 0 (sy), 0 loops
+; FRAG prog 59/1: 16 max_waves, 1 double_threadsize
+; 6 preamble-instr, 1 early-preamble
+Private-memory load/store matches: 0
+
+Native code for unnamed VERT shader (null) with blake3 765891b98a331e76d016e64df56999b5459876b60d50293811eb6b2243932a92:
+; VERT prog 58/1: 70 instr, 0 nops, 70 non-nops, 4 mov, 0 cov, 166 dwords
+; VERT prog 58/1: 0 last-baryf, 0 last-helper, 0 half, 10 full, 24 constlen
+; VERT prog 58/1: 1 cat0, 4 cat1, 27 cat2, 38 cat3, 0 cat4, 0 cat5, 0 cat6, 0 cat7
+; VERT prog 58/1: 0 sstall, 0 (ss), 0 systall, 0 (sy), 0 loops
+; VERT prog 58/1: 16 max_waves, 0 double_threadsize
+; 9 preamble-instr, 1 early-preamble
+Private-memory load/store matches: 0
+
+Native code for unnamed VERT shader (null) with blake3 98fc8d4e9197a58008a6e7cb7d335c028d001e25753dab8bca58a2c0d8afc586:
+; VERT prog 50/1: 86 instr, 0 nops, 86 non-nops, 4 mov, 0 cov, 198 dwords
+; VERT prog 50/1: 0 last-baryf, 0 last-helper, 0 half, 11 full, 28 constlen
+; VERT prog 50/1: 1 cat0, 4 cat1, 32 cat2, 49 cat3, 0 cat4, 0 cat5, 0 cat6, 0 cat7
+; VERT prog 50/1: 0 sstall, 0 (ss), 0 systall, 0 (sy), 0 loops
+; VERT prog 50/1: 16 max_waves, 0 double_threadsize
+; 9 preamble-instr, 1 early-preamble
+Private-memory load/store matches: 0
+

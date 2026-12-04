@@ -88,6 +88,31 @@ python scripts/eden_driver.py --game smo --driver v5rc2   # stock, v4, v4x, v5rc
   button rings before toggling it on in the Quick Menu.
 - Adb key events don't reach the game; taps act as a mouse.
 
+## Peanuts Native
+
+- The app package is `dev.nxnative.android.peanuts`. Long-press the game card and open
+  **Graphics → GPU driver**. Verify the selected driver on the Graphics page. The
+  new selection applies on the next launch. To import a local AdrenoTools ZIP, scroll
+  to **From a file → Pick a zip file**. The import can also select the new driver for
+  that game, so restore **Default** after a test batch.
+- In BOTW, use **Continue**, the Kakariko Village save (00:16), then **Start** on
+  the load confirmation. The camera initially faces a roof and cliff. Pan right from
+  the same rooftop spawn to frame the village. Save a screenshot with each run so
+  the camera angle can be checked across drivers.
+- In Persona 5 Royal, decline the Thieves Guild network prompt and acknowledge the
+  offline message. Skip the opening movie when possible, select **Load Game**,
+  choose slot 1 (9/20, Central Street) and confirm. Leave the load camera in place.
+- With `ANDROID_SERIAL` set to the locked, serial-verified device, call
+  `gamemon.record("dev.nxnative.android.peanuts", 30, label, "GameActivity](BLAST)")`
+  directly to keep the recorder on the verified target. Compare the resulting present
+  rate with the app's FPS overlay. The recorder takes 30 samples with a one-second
+  sleep between samples, so the wall-clock capture includes sampling overhead.
+- For patch 0007, use v6mu in both conditions. Set `debug.mesa.tu.mutable.ubwc` to
+  `0` or `1` before restarting Peanuts Native. Check each launch in logcat for the
+  custom driver name and the `RPG2: kept UBWC on mutable image` line. Expect the
+  line in the enabled condition. Swapchain UBWC has its own log line and stays
+  enabled in both conditions. Restore the original property value after the batch.
+
 ## Protecting the OLED panel
 
 Test scenes are mostly static, and the G2's panel is OLED. Run batches dimmed:
