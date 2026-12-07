@@ -61,6 +61,9 @@ needs belongs here or in `docs/`, not in one agent's private memory.
   commands get mangled. Same for multi-statement `adb shell`: push a script and run it.
 - `build_turnip.sh` resets to whatever commit `~/turnip-build/mesa` has checked out: leave it
   detached at the intended base (currently `ade68f7f4f`), never on a local patch commit.
+- **Do not turn the G2's screen off during tests** (no `KEYCODE_SLEEP`): Retroid's bypass
+  charging switches to real charging on screen off and the device heats up instead of cooling.
+  Cool on a dimmed static screen (Android Settings) and keep it awake with `input keyevent 0`.
 - Mesa main refuses `-Db_lto=true`. CPU has no SVE: `-mcpu=cortex-a720+nosve`.
 
 ## Key commands

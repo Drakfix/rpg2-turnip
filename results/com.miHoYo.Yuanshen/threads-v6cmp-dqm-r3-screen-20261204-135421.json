@@ -1,0 +1,18 @@
+{
+ "label": "v6cmp-dqm-r3-screen",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 52.86666666666667,
+  "GPU": 37.766666666666666,
+  "CPUCore_2": 26.933333333333334,
+  "CPUCore_1": 22.866666666666664,
+  "VulkanWorker": 15.033333333333333,
+  "HostTiming": 3.1666666666666665,
+  "AudioTrack": 2.3666666666666667,
+  "GPUFencingThrea": 1.5666666666666667,
+  "nvservices": 1.2,
+  "miHoYo.Yuanshen": 1.0,
+  "NativeEmulation": 1.0999999999999999
+ }
+}

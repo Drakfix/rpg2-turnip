@@ -1,0 +1,31 @@
+# Retroid Pocket G2 driver comparison, December 2026
+
+TUNED v6 against Qualcomm's system driver 762.31, MrPurple T30 and StevenMXZ Turnip 27.0.0-R3.
+(The installed v6-rc2 has the same library as the released v6.)
+
+Cells are **average FPS** (higher is better). Where every driver hits the 60 FPS cap, the cell shows
+GPU load instead, as million GPU cycles per frame (lower is better: less heat and battery use).
+
+| Game | Where | TUNED v6 | Stock | T30 | R3 |
+|---|---|---:|---:|---:|---:|
+| Zelda: Breath of the Wild | Peanuts Native, Kakariko Village | **52.9** | 36.9 | 41.1 | 49.0 |
+| Persona 5 Royal | Peanuts Native, Shibuya Central Street | 53.7 | 54.7 | 49.8 | 53.5 |
+| Super Mario Odyssey, 2X | Eden, Wooded Kingdom | 54.0 | broken picture | 45.0 | **~60** |
+| Shadow Generations (60 FPS patch) | Eden, Rail Canyon entrance | **43.8** | black screen | 38.2 | garbled screen |
+| Dragon Quest Monsters (60 FPS patch) | Eden, Rosehill | 44.0 | 43.2 | 43.2 | 45.3 |
+| Skyward Sword HD, GPU load at 60 FPS | Eden, Lanayru Sand Sea | 5.3 | 5.5 | 6.5 | **5.1** |
+| Assassin's Creed Revelations | GameNative, Constantinople | 43.1 | broken picture | 42.3 | not installed |
+
+## How to read it
+
+- **One 30-second pass per driver** (two for Persona 5 Royal, and for the Odyssey numbers). Treat
+  gaps of a few percent as ties: Persona (v6, stock, R3), Dragon Quest and AC Revelations
+  (v6, T30) are all effectively level.
+- Dragon Quest and AC Revelations are not limited by the GPU, so drivers can't separate much there.
+- Odyssey 2X numbers are from November 23-24 sessions (v6-rc2).
+- Shadow Generations, Skyward and Dragon Quest combine runs from December 4 and 7.
+- Odyssey is where R3 is clearly faster. On this GPU its extra compression also returns wrong
+  colors in a synthetic test (see FINDINGS, patch 0008).
+- Not tested: Far Cry 2, Trails in the Sky 2nd Chapter Demo.
+
+Raw runs and details: [FINDINGS.md](FINDINGS.md#2026-12-07-tuned-v6-vs-stock-t30-and-r3-remaining-games).

@@ -1,0 +1,21 @@
+{
+ "label": "v6cmp-skyward-stock-screen",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 36.46666666666667,
+  "VulkanWorker": 29.400000000000002,
+  "CPUCore_0": 27.7,
+  "CPUCore_2": 11.5,
+  "CPUCore_1": 11.299999999999999,
+  "GPUFencingThrea": 5.0,
+  "HostTiming": 5.1000000000000005,
+  "DSP_AudioRender": 3.8666666666666667,
+  "AudioRenderSyst": 2.2333333333333334,
+  "nvservices": 2.4,
+  "audio": 2.2333333333333334,
+  "vi": 1.3666666666666665,
+  "miHoYo.Yuanshen": 1.4000000000000001,
+  "AAudio_1": 1.3999999999999997
+ }
+}

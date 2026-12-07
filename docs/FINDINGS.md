@@ -15,6 +15,136 @@ follow-up playtests.
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
 
+## 2026-12-07: TUNED v6 vs stock, T30 and R3, remaining games
+
+Finishes the [comparison table](2026-12-04-V6-COMPARISON.md) started on 12-04: **one 30-sample pass
+per driver**, so these are observations, not proven wins; gaps under about 3% are ties. GPU work is
+mean(MHz x busy) / FPS in Mcycles. G2 on bypass charging, screen kept on (see the screen-off note
+below), cooldown to GPU 45 / CPU 48 / skin 40 / battery 37 C before every run, battery 79-80%.
+
+| Game, scene | Driver | FPS | GPU MHz / busy | Mcycles/frame | Raw |
+|---|---|---:|---|---:|---|
+| Dragon Quest Monsters (Eden, 60 FPS patch) | stock | 43.16 | 836 / 74% | 14.27 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-dqm-stock-patch60-20261207-121757.json) |
+| | T30 | 43.16 | 855 / 75% | 14.80 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-dqm-t30-patch60-20261207-124727.json) |
+| Skyward Sword HD (Eden, 60 FPS cap) | T30 | 60.00 | 500 / 78% | 6.51 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-skyward-t30-screen-20261207-125613.json) |
+| | R3 | 60.00 | 500 / 61% | 5.05 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-skyward-r3-screen-20261207-130024.json) |
+| Shadow Generations (Eden, 60 FPS patch) | v6 (retake) | 43.79 | 950 / 99% | 21.40 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-sonic-v6-patch60-20261207-131115.json) |
+| | stock | **broken** | | | black screen |
+| | R3 | **broken** | | | garbled screen |
+| BOTW, Kakariko panned (Peanuts Native) | v6 | 52.92 | 950 / 86% | 15.51 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-botw-v6-r1-20261207-132219.json) |
+| | stock | 36.93 | 950 / 64% | 16.57 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-botw-stock-r1-20261207-132749.json) |
+| | T30 | 41.14 | 950 / 89% | 20.49 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-botw-t30-r1-20261207-133354.json) |
+| | R3 | 49.04 | 950 / 87% | 16.94 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-botw-r3-r1-20261207-133949.json) |
+| AC Revelations (GameNative, DXVK) | v6 | 43.07 | 772 / 76% | 13.56 | [JSON](../results/app.gamenative/v6cmp-acr-v6-screen-20261207-134915.json) |
+| | T30 | 42.27 | 818 / 75% | 14.45 | [JSON](../results/app.gamenative/v6cmp-acr-t30-screen-20261207-140207.json) |
+| | stock | **broken** (8.4) | 500 / 13% | | [JSON](../results/app.gamenative/v6cmp-acr-stock-screen-20261207-142151.json) |
+
+**Rendering failures.**
+- Shadow Generations, stock 762.31: black picture with only Eden's overlay, FPS counter at 60,
+  for 75 s and again for 180 s (two launches).
+- Shadow Generations, StevenMXZ R3: the title screen is a field of garbled blocks (one launch,
+  180 s). Consistent with R3's mutable-view failures from 12-04, but the cause was not isolated.
+- AC Revelations, stock: ground, buildings and most of the character are missing; 8.4 FPS with the
+  GPU 13% busy. v6 and T30 render the square correctly. The FPS is not comparable.
+
+**Other notes.**
+- Dragon Quest across both days: v6 44.00, stock 43.16, T30 43.16, R3 45.26. The GPU is not
+  saturated, so this scene does not rank the drivers.
+- AC Revelations is CPU-limited ("LIMITED BY: CPU"): v6 and T30 tie.
+- BOTW: rain came and went between runs. Stock's lower GPU busy at 950 MHz means it is not
+  purely GPU-limited there.
+- Not run: R3 27.0.0 in GameNative (not installed there), Far Cry 2 and Trails (no scripted scene).
+- **Test trap:** turning the screen off switches the G2 from bypass to real charging, which heated
+  the device and timed out the first cooldown. Rule added to AGENTS.md.
+- Restored afterwards: Eden per-game drivers, Peanuts on-screen controls (Auto) and driver
+  (Default), AC Revelations driver (v6gm), brightness. GameNative's 1.4.2 update was declined.
+
+Stills of the broken runs are local (`logs/v6-comparison/`: `shadow-stock-black.png`,
+`shadow-r3-garbled.png`, `acr-stock-broken-sheet.png`).
+
+## 2026-12-04: TUNED v6 vs stock, T30 and R3
+
+The [comparison table](2026-12-04-V6-COMPARISON.md) tracks coverage across
+the eight requested games. The local release ZIP and v6-rc2 ZIP contain
+byte-identical Vulkan libraries. The emulators' installed v6-rc2 represents v6.
+
+### Persona 5 Royal, Peanuts Native
+
+Shibuya Central Street, slot 1 on 9/20, default camera, docked 1× with
+SGSR 1 and a 60 FPS target. Eight captures of 30 GPU samples each,
+with the successful v6 pilot counted as its first pass. All drivers held
+950 MHz at 99% or higher GPU busy. TUNED v6 averaged 53.68 FPS, 7.8% ahead
+of T30 at 49.82 FPS, and used about 7% fewer estimated GPU cycles per frame.
+Stock averaged 54.70 FPS, a 1.9% difference from v6 within the 3% threshold.
+R3 averaged 53.53 FPS and swapped order with v6 between the two rounds.
+A third paired pass would resolve the direction if this small gap persists.
+
+R3 and stock were launched through Peanuts' **Play anyway** prompts. The
+start and end stills for every recorded pass show the same camera and
+legible UI, with no obvious R3 striping in those stills. The earlier
+mutable-view self-check failure remains applicable. The failed first
+v6 attempt stalled before the save while the app hid the touch controls.
+
+| Driver | Pass | Avg FPS | Present p99 low FPS | GPU MHz | GPU busy % | Mcycles/frame | Peak GPU / skin °C | Raw |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| v6 | pilot2 | 53.48 | 30.00 | 950 | 99.7 | 17.71 | 76.7 / 52.7 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-p5r-v6-pilot2-20261204-130125.json) |
+| v6 | r2 | 53.89 | 30.00 | 950 | 99.6 | 17.56 | 79.1 / 55.8 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-p5r-v6-r2-20261204-132241.json) |
+| stock | r1 | 54.32 | 30.00 | 950 | 99.2 | 17.36 | 79.9 / 56.1 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-p5r-stock-r1-20261204-131119.json) |
+| stock | r2 | 55.08 | 30.00 | 950 | 99.1 | 17.10 | 81.1 / 57.0 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-p5r-stock-r2-20261204-132739.json) |
+| t30 | r1 | 49.98 | 30.00 | 950 | 99.7 | 18.96 | 78.3 / 55.7 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-p5r-t30-r1-20261204-131612.json) |
+| t30 | r2 | 49.66 | 30.00 | 950 | 99.7 | 19.07 | 79.1 / 56.3 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-p5r-t30-r2-20261204-133303.json) |
+| r3 | r1 | 53.72 | 30.00 | 950 | 99.7 | 17.63 | 77.5 / 54.6 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-p5r-r3-r1-20261204-130559.json) |
+| r3 | r2 | 53.35 | 30.00 | 950 | 99.7 | 17.74 | 79.1 / 56.2 | [JSON](../results/dev.nxnative.android.peanuts/v6cmp-p5r-r3-r2-20261204-133823.json) |
+
+SurfaceFlinger lows are based on display presents and quantized by the
+panel refresh interval. Per-thread CPU utilization was unavailable in
+these captures. GPU work is the mean of MHz × busy divided by FPS,
+with the first two GPU samples excluded. Peak temperatures are taken
+across all samples. Power was excluded.
+
+### Dragon Quest Monsters: The Dark Prince, Eden
+
+Rosehill save spawn. One 30-sample pass per driver under each setting.
+Both drivers held the original 30 FPS cap. With the user-installed
+60 FPS patch they delivered 44.00–45.26 FPS and averaged about 73% GPU busy.
+The patch affects physics. The patched standing-camera numbers describe
+this benchmark only, and the single paired pass leaves the direction
+unconfirmed. The R3 start stills show shader compilation in progress,
+which also limits the frame-pacing comparison.
+
+| Setting | Driver | FPS | Present p99 low FPS | GPU MHz / busy | Mcycles/frame | Raw |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Original cap | v6 | 30.00 | 30.00 | 500 / 48.0% | 7.99 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-dqm-v6-screen-20261204-135041.json) |
+| Original cap | R3 | 30.00 | 30.00 | 500 / 51.1% | 8.52 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-dqm-r3-screen-20261204-135419.json) |
+| 60 FPS patch | v6 | 44.00 | 20.00 | 804 / 73.2% | 13.38 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-dqm-v6-patch60-20261204-180710.json) |
+| 60 FPS patch | R3 | 45.26 | 30.00 | 776 / 72.7% | 12.48 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-dqm-r3-patch60-20261204-181026.json) |
+
+### Shadow Generations, Eden
+
+Selected Shadow Generations in the dual-game launcher and loaded slot 1
+at the Rail Canyon entrance in White Space. The user's 60 FPS patch
+was active. Both single passes held 950 MHz with about 99% GPU busy.
+The observed gap was 6.58 FPS. V6 had a longer manual setup and higher
+starting temperatures. The stills show the same spawn and intact HUD.
+
+| Driver | FPS | Present p99 low FPS | GPU MHz / busy | Mcycles/frame | Peak GPU / skin °C | Raw |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| v6 | 44.74 | 30.00 | 950 / 98.7% | 20.95 | 87.5 / 57.7 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-sonic-v6-patch60-20261204-181529.json) |
+| T30 | 38.16 | 30.00 | 950 / 98.8% | 24.60 | 75.1 / 51.4 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-sonic-t30-patch60-20261204-182415.json) |
+
+### The Legend of Zelda: Skyward Sword HD, Eden
+
+Lanayru Sand Sea, manual save at the bird statue. Both single passes
+held the 60 FPS cap at 500 MHz. The stills show the same spawn and HUD.
+The first stock launch was discarded because OCR missed the highlighted
+Start label. The next launch confirmed system driver 512.762.31 and
+reached gameplay.
+
+| Driver | FPS | Present p99 low FPS | GPU MHz / busy | Mcycles/frame | Peak GPU / skin °C | Raw |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| v6 | 60.00 | 60.00 | 500 / 63.1% | 5.26 | 54.2 / 46.0 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-skyward-v6-screen-20261204-183153.json) |
+| Stock | 60.00 | 60.00 | 500 / 66.5% | 5.54 | 55.8 / 46.4 | [JSON](../results/com.miHoYo.Yuanshen/v6cmp-skyward-stock-screen-20261204-183846.json) |
+
 ## 2026-12-04: Patch 0008 fails a mutable-view correctness test (not releasable)
 
 **Question.** Is 0008 (broader mutable-image compression: +9% FPS and −35% GPU work in

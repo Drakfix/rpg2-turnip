@@ -1,0 +1,21 @@
+{
+ "label": "v6cmp-sonic-t30-patch60",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 62.76666666666667,
+  "GPU": 36.0,
+  "CPUCore_1": 33.03333333333333,
+  "CPUCore_2": 31.766666666666666,
+  "VulkanWorker": 17.433333333333334,
+  "HostTiming": 7.933333333333333,
+  "audio": 3.0,
+  "AudioTrack": 2.4,
+  "CPUCore_3": 2.3333333333333335,
+  "GPUFencingThrea": 1.6333333333333335,
+  "VulkanPresent": 1.5999999999999999,
+  "nvservices": 1.0666666666666667,
+  "NativeEmulation": 1.9333333333333333,
+  "miHoYo.Yuanshen": 1.0666666666666667
+ }
+}

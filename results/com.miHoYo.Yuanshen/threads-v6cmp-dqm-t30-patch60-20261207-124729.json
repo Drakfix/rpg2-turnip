@@ -1,0 +1,18 @@
+{
+ "label": "v6cmp-dqm-t30-patch60",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 65.83333333333333,
+  "GPU": 53.1,
+  "CPUCore_1": 38.4,
+  "CPUCore_2": 37.56666666666667,
+  "VulkanWorker": 21.900000000000002,
+  "HostTiming": 3.466666666666667,
+  "AudioTrack": 2.566666666666667,
+  "GPUFencingThrea": 1.9333333333333333,
+  "nvservices": 1.6666666666666667,
+  "miHoYo.Yuanshen": 1.0999999999999999,
+  "NativeEmulation": 1.3333333333333333
+ }
+}

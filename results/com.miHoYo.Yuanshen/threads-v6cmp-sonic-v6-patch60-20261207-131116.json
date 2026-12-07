@@ -1,0 +1,21 @@
+{
+ "label": "v6cmp-sonic-v6-patch60",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 67.7,
+  "GPU": 41.63333333333333,
+  "CPUCore_1": 37.0,
+  "CPUCore_2": 35.36666666666667,
+  "VulkanWorker": 19.23333333333333,
+  "HostTiming": 8.466666666666667,
+  "audio": 3.033333333333333,
+  "AudioTrack": 2.533333333333333,
+  "CPUCore_3": 2.4,
+  "GPUFencingThrea": 1.8666666666666665,
+  "VulkanPresent": 1.9000000000000001,
+  "nvservices": 1.3333333333333333,
+  "NativeEmulation": 2.1333333333333333,
+  "miHoYo.Yuanshen": 1.0666666666666667
+ }
+}
