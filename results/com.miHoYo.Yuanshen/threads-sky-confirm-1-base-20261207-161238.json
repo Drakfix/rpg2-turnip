@@ -1,0 +1,22 @@
+{
+ "label": "sky-confirm-1-base",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 39.06666666666667,
+  "CPUCore_0": 28.633333333333336,
+  "VulkanWorker": 19.166666666666668,
+  "CPUCore_2": 12.866666666666667,
+  "CPUCore_1": 10.200000000000001,
+  "GPUFencingThrea": 5.366666666666667,
+  "HostTiming": 5.066666666666666,
+  "DSP_AudioRender": 3.8666666666666667,
+  "nvservices": 2.433333333333333,
+  "AudioRenderSyst": 2.266666666666667,
+  "audio": 2.1666666666666665,
+  "AAudio_1": 1.3999999999999997,
+  "vi": 1.3333333333333333,
+  "NativeEmulation": 1.3999999999999997,
+  "miHoYo.Yuanshen": 1.3666666666666665
+ }
+}

@@ -13,7 +13,7 @@ GPU load instead, as million GPU cycles per frame (lower is better: less heat an
 | Super Mario Odyssey, 2X | Eden, Wooded Kingdom | 54.0 | broken picture | 45.0 | **~60** |
 | Shadow Generations (60 FPS patch) | Eden, Rail Canyon entrance | **43.8** | black screen | 38.2 | garbled screen |
 | Dragon Quest Monsters (60 FPS patch) | Eden, Rosehill | 44.0 | 43.2 | 43.2 | 45.3 |
-| Skyward Sword HD, GPU load at 60 FPS | Eden, Lanayru Sand Sea | 5.3 | 5.5 | 6.5 | **5.1** |
+| Skyward Sword HD, GPU load at 60 FPS | Eden, Lanayru Sand Sea | 5.3 | 5.5 | 6.5 | 5.1 |
 | Assassin's Creed Revelations | GameNative, Constantinople | 43.1 | broken picture | 42.3 | not installed |
 
 ## How to read it
@@ -22,6 +22,7 @@ GPU load instead, as million GPU cycles per frame (lower is better: less heat an
   gaps of a few percent as ties: Persona (v6, stock, R3), Dragon Quest and AC Revelations
   (v6, T30) are all effectively level.
 - Dragon Quest and AC Revelations are not limited by the GPU, so drivers can't separate much there.
+- Skyward: a repeat alternating v6 and R3 twice gave 5.4 vs 5.3 (2% apart), a tie.
 - Odyssey 2X numbers are from November 23-24 sessions (v6-rc2).
 - Shadow Generations, Skyward and Dragon Quest combine runs from December 4 and 7.
 - Odyssey is where R3 is clearly faster. On this GPU its extra compression also returns wrong

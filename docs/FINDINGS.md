@@ -15,6 +15,27 @@ follow-up playtests.
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
 
+## 2026-12-07: Skyward Sword HD, R3's lead over v6 does not hold up (A-B-A-B)
+
+**Question.** Is R3's 4% lower GPU work in Skyward (single runs on two days) real, and if so,
+do 0008's compression rule or the `bandwidth` policy explain it? **Stop rule:** a gap under 3%,
+or pairs that disagree in direction, is a tie and the toggles are not run.
+
+Eden, Lanayru Sand Sea bird statue, 60 FPS cap, one session, cooldown before every run, 20 s
+settle, 30 samples, bypass charging at 78-80%. v6 is the `v6broad` binary with
+`debug.mesa.rpg2.broad.mutable.ubwc=0` (logged as disabled), which keeps v6-rc2's layout rule.
+
+| Run | Driver | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---|---:|---|---:|---|
+| A1 | v6 (v6broad, rule off) | 60.00 | 500 / 64.8% | 5.40 | [JSON](../results/com.miHoYo.Yuanshen/sky-confirm-1-base-20261207-161237.json) |
+| B1 | StevenMXZ R3 | 60.00 | 500 / 62.7% | 5.22 | [JSON](../results/com.miHoYo.Yuanshen/sky-confirm-2-r3-20261207-161516.json) |
+| A2 | v6 (v6broad, rule off) | 60.00 | 500 / 65.2% | 5.43 | [JSON](../results/com.miHoYo.Yuanshen/sky-confirm-3-base-20261207-161832.json) |
+| B2 | StevenMXZ R3 | 60.00 | 500 / 64.4% | 5.37 | [JSON](../results/com.miHoYo.Yuanshen/sky-confirm-4-r3-20261207-162131.json) |
+
+Means: v6 **5.42**, R3 **5.29** Mcycles/frame, R3 2.2% lower (pairs: -3.3%, -1.2%).
+**A tie** under the stop rule, so neither toggle was tested. The GPU sat at its 500 MHz floor,
+so a bandwidth difference could not show up as FPS here.
+
 ## 2026-12-07: TUNED v6 vs stock, T30 and R3, remaining games
 
 Finishes the [comparison table](2026-12-04-V6-COMPARISON.md) started on 12-04: **one 30-sample pass
