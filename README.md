@@ -39,47 +39,33 @@ All builds also use `-mcpu=cortex-a720+nosve` (the G2's CPU has no SVE), which c
 command-recording CPU time by about 6%, and `-Dplatform-sdk-version=36` so DXVK
 (GameNative) sees every Vulkan extension it needs.
 
-## Measured so far
+## Results
 
-Zelda: Breath of the Wild in Eden, fixed autosave (Akkala Citadel), 1X resolution,
-30 FPS cap, 60 s per run. At a frame cap FPS can't show driver differences, so the
-main metric is **GPU work per frame** = mean(GPU MHz × busy) / FPS, in millions of cycles.
+TUNED v6 against Qualcomm's system driver 762.31, MrPurple T30 and StevenMXZ Turnip 27.0.0-R3,
+December 2026. Cells are **average FPS** (higher is better), except the GPU load row.
 
-| Driver | FPS | GPU work / frame | Eden VulkanWorker CPU |
-|---|---|---|---|
-| Qualcomm 762.31 (stock) | 28.9 | 15.3 | 69% |
-| MrPurple T30 | 29.9 | 19.9 | 41% |
-| TUNED v4 | 29.9 | 16.7–17.5 | 41% |
-| **TUNED v5** | 29.9 | **15.8** | 41% |
+| Game | App, scene | TUNED v6 | Stock | T30 | R3 |
+|---|---|---:|---:|---:|---:|
+| Zelda: Breath of the Wild | Peanuts Native, Kakariko Village | **52.9** | 36.9 | 41.1 | 49.0 |
+| Persona 5 Royal | Peanuts Native, Shibuya | 53.7 | 54.7 | 49.8 | 53.5 |
+| Super Mario Odyssey, 2X | Eden, Wooded Kingdom | 54.0 | broken picture | 45.0 | **~60** |
+| Shadow Generations, 60 FPS patch | Eden, Rail Canyon entrance | **43.8** | black screen | 38.2 | garbled screen |
+| Dragon Quest Monsters, 60 FPS patch | Eden, Rosehill | 44.0 | 43.2 | 43.2 | 45.3 |
+| Assassin's Creed Revelations | GameNative, Constantinople | 43.1 | broken picture | 42.3 | not tested |
+| Skyward Sword HD: GPU load at 60 FPS, lower is better | Eden, Lanayru Sand Sea | 5.3 | 5.5 | 6.5 | 5.1 |
 
-So v5 matches the stock driver's GPU efficiency and keeps Turnip's lower CPU cost.
+- Mostly **one 30-second pass per driver** in one scene, so treat gaps of a few percent as ties.
+- Persona 5 Royal, Dragon Quest and Skyward are effectively level between v6 and the closest
+  drivers. A repeat of v6 vs R3 in Skyward came out 2% apart.
+- Dragon Quest and AC Revelations are not limited by the GPU, so drivers can't separate much there.
+- R3 is clearly faster in Odyssey at 2X. It keeps more images compressed, and on this GPU that
+  returned wrong colors in an image-format test
+  ([details](docs/FINDINGS.md#2026-12-04-patch-0008-fails-a-mutable-view-correctness-test-not-releasable)).
+  v6 matches Qualcomm's driver in all 19 cases of that test.
+- **Known issue:** distant shadows flicker in Odyssey's Wooded Kingdom.
 
-Super Mario Odyssey in Eden (Wooded Kingdom, 1X, 60 FPS target):
-
-| Driver | FPS | GPU clock | GPU work / frame | Eden VulkanWorker CPU |
-|---|---|---|---|---|
-| Qualcomm 762.31 (stock) | 56.7 | 500 MHz | 5.7 | 52% |
-| MrPurple T30 | 58.8 | 662 MHz | 8.7 | 38% |
-| TUNED v4 | 58.8 | 577–612 MHz | 7.2–7.5 | 37% |
-| **TUNED v5** | **58.8** | **500 MHz** | **6.0** | 37% |
-
-Here FPS is limited by Eden's own GPU-emulation thread, so all Turnip builds reach about 59 FPS;
-v5 gets there at the lowest GPU clock (18% less GPU work than v4, 31% less than T30), while the
-stock driver loses about 2 FPS to its higher CPU cost.
-
-At **2X resolution** the GPU becomes the limit (950 MHz, 98% busy), and the GPU savings turn into
-frames:
-
-| Driver | FPS | GPU work / frame |
-|---|---|---|
-| **TUNED v6** | **54.0** | **17.3** |
-| TUNED v5 | 52.0 | 18.0 |
-| MrPurple T30 | 45.0 | 20.8 |
-| Qualcomm 762.31 (stock) | — | renders only the top-left quarter of the screen at 2X |
-
-Windows games in GameNative are limited by the CPU (x86 translation): Assassin's Creed
-Revelations runs at 35–38 FPS on v5, T30 and v4 alike, and Far Cry 2 at 44–45 FPS on v4 and
-T30. v5 brings no regression there, and GPU-side tuning has little left to give. Full notes and every run: [docs/FINDINGS.md](docs/FINDINGS.md).
+Notes per game: [comparison page](docs/2026-12-04-V6-COMPARISON.md). Every run, including older
+v4 and v5 results: [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Building
 
