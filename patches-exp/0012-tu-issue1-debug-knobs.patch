@@ -1,0 +1,89 @@
+diff --git a/src/freedreno/vulkan/tu_clear_blit.cc b/src/freedreno/vulkan/tu_clear_blit.cc
+index 959c0d68..52ed54fe 100644
+--- a/src/freedreno/vulkan/tu_clear_blit.cc
++++ b/src/freedreno/vulkan/tu_clear_blit.cc
+@@ -7,6 +7,7 @@
+  */
+ 
+ #include "tu_clear_blit.h"
++#include "util/os_misc.h"
+ 
+ #include "nir/nir_builder.h"
+ #include "util/format_r11g11b10f.h"
+@@ -2768,7 +2769,18 @@ tu6_blit_image(struct tu_cmd_buffer *cmd,
+     */
+ 
+    unsigned blit_param = rotate[mirror_y][mirror_x];
+-   if (dst_image->layout[0].nr_samples > 1 ||
++   /* RPG2 issue #1 debug knob: TU_FORCE_R3D_BLIT=1 sends every vkCmdBlitImage
++    * through the 3D path instead of BLIT_OP_SCALE (test builds only).
++    */
++   static int force_r3d = -1;
++   if (force_r3d < 0) {
++      const char *v = os_get_option("TU_FORCE_R3D_BLIT");
++      force_r3d = v && v[0] == '1';
++      if (force_r3d)
++         mesa_logi("RPG2 dbg: TU_FORCE_R3D_BLIT=1");
++   }
++   if (force_r3d ||
++       dst_image->layout[0].nr_samples > 1 ||
+        src_image->vk.format == VK_FORMAT_BC1_RGB_UNORM_BLOCK ||
+        src_image->vk.format == VK_FORMAT_BC1_RGB_SRGB_BLOCK ||
+        filter == VK_FILTER_CUBIC_EXT ||
+diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
+index 5babdee3..1524ea3c 100644
+--- a/src/freedreno/vulkan/tu_image.cc
++++ b/src/freedreno/vulkan/tu_image.cc
+@@ -14,6 +14,7 @@
+ #include "util/format/u_format.h"
+ #include "util/u_atomic.h"
+ #include "util/u_debug.h"
++#include "util/os_misc.h"
+ #include "vk_android.h"
+ #include "vk_debug_utils.h"
+ #include "vk_util.h"
+@@ -699,6 +700,44 @@ tu_image_init(struct tu_device *device, struct tu_image *image,
+       ubwc_enabled = false;
+    }
+ 
++   /* RPG2 issue #1 debug knobs (test builds only, never released):
++    *  TU_UBWC_SKIP=<A,B,...>  no UBWC for images whose format name contains a
++    *                          listed token (util_format_name, e.g. R11G11B10_FLOAT)
++    *  TU_UBWC_LOG=1           log each image that keeps UBWC (first 400)
++    */
++   {
++      static const char *skip = NULL;
++      static int log_on = -1;
++      static int logged = 0;
++      if (log_on < 0) {
++         skip = os_get_option("TU_UBWC_SKIP");
++         const char *l = os_get_option("TU_UBWC_LOG");
++         log_on = l && l[0] == '1';
++         if (skip || log_on)
++            mesa_logi("RPG2 dbg: TU_UBWC_SKIP=%s TU_UBWC_LOG=%d", skip ? skip : "", log_on);
++      }
++      const char *fname = util_format_name(vk_format_to_pipe_format(image->vk.format));
++      if (ubwc_enabled && skip && skip[0]) {
++         char buf[256];
++         snprintf(buf, sizeof(buf), "%s", skip);
++         for (char *tok = strtok(buf, ","); tok; tok = strtok(NULL, ",")) {
++            if (tok[0] && strstr(fname, tok)) {
++               ubwc_enabled = false;
++               break;
++            }
++         }
++      }
++      if (ubwc_enabled && log_on && logged < 400) {
++         logged++;
++         mesa_logi("RPG2 dbg: UBWC %s %ux%ux%u mips %u layers %u samples %u usage 0x%llx flags 0x%llx mutable %d",
++                   fname, image->vk.extent.width, image->vk.extent.height,
++                   image->vk.extent.depth, image->vk.mip_levels,
++                   image->vk.array_layers, image->vk.samples,
++                   (unsigned long long)image->vk.usage,
++                   (unsigned long long)image->vk.create_flags, is_mutable);
++      }
++   }
++
+    /* Layout computation begins here */
+    enum a6xx_tile_mode tile_mode = TILE6_3;
+ #if DETECT_OS_LINUX || DETECT_OS_BSD

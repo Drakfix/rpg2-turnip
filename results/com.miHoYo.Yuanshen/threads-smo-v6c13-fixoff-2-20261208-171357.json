@@ -1,0 +1,22 @@
+{
+ "label": "smo-v6c13-fixoff-2",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 94.96666666666665,
+  "VulkanWorker": 49.36666666666667,
+  "CPUCore_0": 38.5,
+  "CPUCore_1": 13.666666666666664,
+  "CPUCore_2": 8.466666666666667,
+  "DSP_AudioRender": 4.166666666666667,
+  "AudioTrack": 3.1,
+  "GPUFencingThrea": 3.1,
+  "HostTiming": 2.533333333333333,
+  "AudioRenderSyst": 2.2,
+  "CPUCore_3": 2.1333333333333333,
+  "audio": 1.9666666666666668,
+  "NativeEmulation": 1.7000000000000002,
+  "miHoYo.Yuanshen": 1.3,
+  "nvservices": 1.2
+ }
+}

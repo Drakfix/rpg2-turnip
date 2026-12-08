@@ -1,0 +1,34 @@
+diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
+index 5babdee3..3b0e7deb 100644
+--- a/src/freedreno/vulkan/tu_image.cc
++++ b/src/freedreno/vulkan/tu_image.cc
+@@ -365,6 +365,29 @@ ubwc_possible(struct tu_device *device,
+        vk_format_get_plane_count(format) == 1)
+       return false;
+ 
++   /* RPG2 (issue #1): with TPL1_DBG_ECO_CNTL1.TP_UBWC_FLAG_HINT set, sampling
++    * a UBWC-compressed image with 8-bit integer channels gives wrong values on
++    * the Adreno A22 (KGSL chip id 0x43030b00, FD735 entry). Trails in the Sky
++    * 2nd Chapter (DXVK) renders an R8G8B8A8_UINT 1280x720 target; compressed,
++    * its lighting blows out into large white blobs. Leaving just those images
++    * uncompressed fixes it, and so does clearing the hint, but the hint must
++    * stay on for Eden (one-frame image jumps without it). So keep the hint and
++    * skip UBWC for 8-bit integer formats. TU_UBWC_INT8=1 (Android:
++    * debug.mesa.tu.ubwc.int8 1) restores upstream behaviour.
++    */
++   if (info->props.enable_tp_ubwc_flag_hint) {
++      static int allow_int8 = -1;
++      if (allow_int8 < 0) {
++         const char *v = os_get_option("TU_UBWC_INT8");
++         allow_int8 = v && v[0] == '1';
++      }
++      const enum pipe_format pf = vk_format_to_pipe_format(format);
++      const struct util_format_description *desc = util_format_description(pf);
++      if (!allow_int8 && desc && util_format_is_pure_integer(pf) &&
++          !util_format_is_depth_or_stencil(pf) && desc->channel[0].size == 8)
++         return false;
++   }
++
+    if (type == VK_IMAGE_TYPE_3D && mip_levels > 1) {
+       if (device) {
+          perf_debug(

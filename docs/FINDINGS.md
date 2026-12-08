@@ -15,6 +15,63 @@ follow-up playtests.
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
 
+## 2026-12-08: Issue #1 root cause: UBWC on R8G8B8A8_UINT with the TP flag hint on (patch 0013)
+
+**Question.** Trails in the Sky 2nd Chapter Demo (GameNative, DXVK) shows blown-out white light
+blobs on the floor in Rolent with the driver default (`enable_tp_ubwc_flag_hint` on). Hint off fixes
+it but breaks Eden (one-frame jumps, 2026-11-23). Which compressed image is read wrong?
+
+**Method.** Debug build TUNED-v6dbg = v6 + 0011 + [`patches-exp/0012`](../patches-exp/0012-tu-issue1-debug-knobs.patch)
+(`TU_UBWC_LOG=1` lists every UBWC image; `TU_UBWC_SKIP=<tokens>` disables UBWC for format names
+containing a token). Reporter's save (City of Rolent), same spot each round, hint on, env set in the
+container's Environment tab. Startup inventory: [`20261208-trails-v6dbg-ubwclog-tu.txt`](../results/issue1/20261208-trails-v6dbg-ubwclog-tu.txt).
+
+| Round | `TU_UBWC_SKIP` | Light blob | Shot |
+|---|---|---|---|
+| baseline | (none) | yes | `01-baseline-hint-on-overexposed.png` |
+| 1 | `R16G16B16A16_FLOAT,R11G11B10_FLOAT` (bloom/HDR) | yes | `02-…` |
+| 2 | `Z16,Z32` (depth/shadow) | yes | `03-…` |
+| 3 | `PIPE` (every image) | **no** (FPS ~halved) | `04-skip-all.png` |
+| 4 | `R16G16_,R32,R16_,R8G8_UNORM,R16G16B16A16_UINT` | yes | `05-…` |
+| 5 | `R8G8B8A8,B8G8R8A8` | **no**, ~45 FPS | `06-…` |
+| 6 | `R8G8B8A8_UINT` only (2-3 images, 1280x720, sampled + colour attachment) | **no** | `07-skip-rgba8-uint.png` |
+
+(Shots in `results/issue1/shots/`, git-ignored.)
+
+**Cause.** A UBWC-compressed image with 8-bit integer channels, sampled while
+`TPL1_DBG_ECO_CNTL1.TP_UBWC_FLAG_HINT` is set, returns wrong values on the A22. Either condition
+alone is fine. Mesa notes the hint must match the other drivers in the system; the blob's magic
+value has it set, which is why clearing it breaks Eden.
+
+**Fix.** [`patches/0013`](../patches/0013-tu-no-ubwc-for-int8-with-tp-flag-hint.patch): when
+the hint is on, `ubwc_possible()` refuses pure-integer formats with 8-bit channels (images and
+mutable format lists). `TU_UBWC_INT8=1` / `debug.mesa.tu.ubwc.int8 1` restores upstream.
+
+**Checks.**
+- Trails, TUNED-v6i8 (v6 + 0011 + 0012 + 0013), hint on, no skip: **no blob**
+  (`08-v6i8-fix-noskip.png`); UBWC `R8G8B8A8_UINT` images 3 → 0, `R8G8B8A8_UNORM` 38 → 38
+  ([logcat](../results/issue1/20261208-trails-v6i8-fix-tu.txt)).
+- `tu_viewcheck`: stock, v6, v6i8 and v6i8 with the fix off: 19/19 cases, 0 self-check failures,
+  read hashes identical to stock ([`viewcheck_v6i8_2026-12-08.txt`](../results/viewcheck_v6i8_2026-12-08.txt)).
+- `tu_smoke` PASS.
+
+**Eden, Super Mario Odyssey 2X** (TUNED-v6c13 = v6 + 0011 + 0013, prop `debug.mesa.tu.ubwc.int8`,
+30 s + 20 s flicker capture per run, cooldown before each):
+
+| Run (in order) | 0013 | FPS | GPU MHz | busy % | Mcycles/frame | flash events | spikes/frame |
+|---|---|---|---|---|---|---|---|
+| fixon-1 | on | 30.0 | 637 | 74.0 | 15.72 | 0 | 27.3 |
+| fixoff-1 | off | 36.0 | 738 | 78.9 | 16.19 | 0 | 34.1 |
+| fixon-2 | on | 35.9 | 760 | 79.1 | 16.75 | 0 | 30.9 |
+| fixoff-2 | off | 36.3 | 781 | 79.9 | 17.19 | 0 | 33.1 |
+
+Raw: `results/com.miHoYo.Yuanshen/smo-v6c13-fix*-20261208-*.json`. Means: on 16.24, off 16.69
+Mcycles/frame (on 2.7% lower, runs overlap: neutral). No one-frame flashes either way.
+
+**Verdict.** Fixes the Trails overexposure with the hint left on, no measured cost in Eden.
+Moved to `patches/` on 2026-12-08 (Claude self-review; in the next release, not shipped yet). Still
+open: FauxVkTest Sponza curtain (not installed), a longer Trails session.
+
 ## 2026-12-08: Patch 0011 (RB static registers on BR only): removes AHB bus errors, speed neutral
 
 **What.** [`patches/0011`](../patches/0011-tu-a7xx-write-rb-static-regs-on-br-only.patch),

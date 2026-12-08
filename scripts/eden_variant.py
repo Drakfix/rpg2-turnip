@@ -105,6 +105,7 @@ def main():
     ap.add_argument("--fd-features", default="", help="FD_DEV_FEATURES, e.g. enable_tp_ubwc_flag_hint=0")
     ap.add_argument("--ubwc", default="", help="1: request UBWC swapchain buffers (patch 0005)")
     ap.add_argument("--rb-br-only", default="", help="0: upstream RB static-reg writes on BV too (patch 0011 off)")
+    ap.add_argument("--ubwc-int8", default="", help="1: UBWC on 8-bit integer formats again (patch 0013 off)")
     ap.add_argument("--gcm", default="", help="1 or 2: ir3 nir_opt_gcm (not in any cache key: "
                     "pair with a unique --ir3-debug value so shaders recompile)")
     ap.add_argument("--seconds", type=int, default=60)
@@ -126,6 +127,8 @@ def main():
              "debug.mesa.android.ubwc.swapchain": a.ubwc,
              # patch 0011: RB static registers on BR only (idea: marlupatrocinio/turnip-a22)
              "debug.mesa.tu.rb.br.only": a.rb_br_only,
+             # patch 0013: no UBWC for 8-bit integer formats while the TP flag hint is on (issue #1)
+             "debug.mesa.tu.ubwc.int8": a.ubwc_int8,
              # freedreno device-info overrides, e.g. enable_tp_ubwc_flag_hint=0 (issue #1)
              "debug.mesa.fd.dev.features": a.fd_features}
     for k, v in props.items():

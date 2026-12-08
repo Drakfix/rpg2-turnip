@@ -31,6 +31,7 @@ DRIVERS = {
     "v6gm": r"v6g[mn]",                           # v6rc2 + patch 0006 (structural GMEM rule)
     "v6mu": r"v6m[uv]",                           # v6rc2 + patch 0007 (UBWC on mutable images)
     "v6rb": r"v6rb",                              # v6 + patch 0011 (RB regs on BR only)
+    "v6c13": r"v6c13",                            # v6 + 0011 + 0013 (issue #1 int8 UBWC fix)
     "t30": r"T30",
     # Third-party builds studied 2026-11-20 (credit: their authors; see docs/FINDINGS.md)
     "turnipz": r"TurnipZ",                        # AlexSanz0902, TurnipZ 0.4.0
