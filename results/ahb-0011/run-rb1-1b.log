@@ -1,0 +1,23 @@
+props: {'debug.mesa.tu.debug': '', 'debug.mesa.tu.autotune.algo': '', 'debug.mesa.ir3.shader.debug': '', 'debug.mesa.gcm': '', 'debug.mesa.android.ubwc.swapchain': '', 'debug.mesa.tu.rb.br.only': '1', 'debug.mesa.fd.dev.features': ''}
+screenshot: C:\Users\admin\Documents\Retroid G2 Pocket Drivers\results\com.miHoYo.Yuanshen\shots\smo-v6rb-rb1-1b-2-ingame.png
+label                    avg fps low fps  GPU MHz  GPU %  CPU %     GPU C  src  fan (avg/max %)     skin C     batt C
+smo-v6rb-rb1-1b             35.9    30.0      723     80      -    73->73   sf  smart 49/50         53->55 28.0->28.0
+
+saved results\com.miHoYo.Yuanshen\smo-v6rb-rb1-1b-20261208-030713.json
+GPU                  95.3 %
+VulkanWorker         49.2 %
+CPUCore_0            36.6 %
+CPUCore_1            13.3 %
+CPUCore_2             8.2 %
+DSP_AudioRender       4.3 %
+AudioTrack            3.0 %
+GPUFencingThrea       2.8 %
+HostTiming            2.6 %
+AudioRenderSyst       2.2 %
+CPUCore_3             2.1 %
+audio                 1.9 %
+NativeEmulation       1.7 %
+miHoYo.Yuanshen       1.3 %
+(process total)     227.6 %   over 6 x 5s
+saved results\com.miHoYo.Yuanshen\threads-smo-v6rb-rb1-1b-20261208-030744.json
+

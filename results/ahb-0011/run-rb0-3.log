@@ -1,0 +1,27 @@
+props: {'debug.mesa.tu.debug': '', 'debug.mesa.tu.autotune.algo': '', 'debug.mesa.ir3.shader.debug': '', 'debug.mesa.gcm': '', 'debug.mesa.android.ubwc.swapchain': '', 'debug.mesa.tu.rb.br.only': '0', 'debug.mesa.fd.dev.features': ''}
+12-08 03:11:30.634 32164 32164 I hook_impl: hook_android_dlopen_ext: loading default driver: vulkan.adreno.so
+12-08 03:11:30.723 32164 32164 I hook_impl: hook_android_dlopen_ext: loading default driver: vulkan.adreno.so
+12-08 03:11:31.361 32164 32349 I hook_impl: hook_android_dlopen_ext: loading custom driver: /data/data/com.miHoYo.Yuanshen/files/gpu_driver/libvulkan_freedreno.so
+12-08 03:11:31.731 32164 32349 I YuzuNative: [  20.888062] Render.Vulkan <Info> video_core/renderer_vulkan/renderer_vulkan.cpp:221:Report: Driver: turnip Mesa driver 26.99.99
+screenshot: C:\Users\admin\Documents\Retroid G2 Pocket Drivers\results\com.miHoYo.Yuanshen\shots\smo-v6rb-rb0-3-2-ingame.png
+label                    avg fps low fps  GPU MHz  GPU %  CPU %     GPU C  src  fan (avg/max %)     skin C     batt C
+smo-v6rb-rb0-3              30.0    20.0      642     73      -    67->63   sf  smart 42/49         54->54 29.0->29.0
+
+saved results\com.miHoYo.Yuanshen\smo-v6rb-rb0-3-20261208-031339.json
+GPU                  73.8 %
+VulkanWorker         35.7 %
+CPUCore_0            28.0 %
+CPUCore_1            11.3 %
+CPUCore_2             6.5 %
+DSP_AudioRender       3.4 %
+AudioTrack            2.9 %
+GPUFencingThrea       2.5 %
+HostTiming            2.1 %
+AudioRenderSyst       1.9 %
+CPUCore_3             1.7 %
+audio                 1.6 %
+NativeEmulation       1.4 %
+miHoYo.Yuanshen       1.2 %
+(process total)     177.7 %   over 6 x 5s
+saved results\com.miHoYo.Yuanshen\threads-smo-v6rb-rb0-3-20261208-031410.json
+

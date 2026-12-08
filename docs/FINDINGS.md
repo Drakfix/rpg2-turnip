@@ -15,6 +15,50 @@ follow-up playtests.
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
 
+## 2026-12-08: Patch 0011 (RB static registers on BR only): removes AHB bus errors, speed neutral
+
+**What.** [`patches/0011`](../patches/0011-tu-a7xx-write-rb-static-regs-on-br-only.patch),
+an independent port of marlupatrocinio/turnip-a22 patch 0004 (their analysis:
+`docs/BUG-CCU-CNTL.md` in that repo). On A7XX `tu_emit_bin_preamble()` emits the static registers
+for both CP threads; BV cannot write render-backend registers (0x8e00-0x8eff), so the kernel logs
+`kgsl: CP: AHB bus error ... 0x10008e07` (RB_CCU_CNTL). BR's copy always lands, so values were
+right all along. 0011 wraps those writes in `CP_COND_REG_EXEC(THREAD_MODE, BR)`.
+`debug.mesa.tu.rb.br.only 0` (`TU_RB_BR_ONLY=0`) restores upstream. Build TUNED-v6rb = v6 + 0011.
+
+**Question / stop rule.** Does v6 emit the errors, does 0011 remove them, and does it change GPU work
+per frame at Odyssey 2X? Stop after 3 off + 3 on runs; call it neutral if off and on overlap.
+
+**Errors** ([`20261208-bench-ahb-counts.md`](../results/ahb-0011/20261208-bench-ahb-counts.md),
+`tu_bench all`, dmesg lines per run, rate-limited so a floor): stock 0; v6 20-30 in default,
+gmem and sysmem modes; v6rb fix off 40-50, **fix on 0** (default and `TU_DEBUG=gmem`).
+`tu_smoke` PASS and bench images md5-identical off vs on.
+
+**Odyssey 2X, Metro Kingdom ship, 30 s** (same driver, prop toggle; Mcycles/frame =
+MHz x busy / FPS):
+
+| Run (in order) | Fix | FPS | GPU MHz | busy % | Mcycles/frame |
+|---|---|---|---|---|---|
+| rb0-1 | off | 37.1 | 780 | 79.8 | 16.78 |
+| rb1-1 | on | - | - | - | aborted (see below) |
+| rb0-2 | off | 30.0 | 644 | 73.8 | 15.84 |
+| rb1-2 | on | 29.9 | 648 | 74.0 | 16.03 |
+| rb1-1b | on | 35.9 | 723 | 80.1 | 16.10 |
+| rb0-3 | off | 30.0 | 642 | 73.5 | 15.74 |
+| rb1-3 | on | 30.0 | 646 | 74.5 | 16.07 |
+
+Raw: `results/com.miHoYo.Yuanshen/smo-v6rb-rb*-2026120*.json` (+ `threads-*`).
+
+- **Speed neutral.** Means: off 16.12, on 16.07. The two uncapped runs (first of each batch, higher
+  clock) favour on by 4%; the four 30-FPS runs at ~645 MHz favour off by ~1.6% (0.2-0.3 Mcycles).
+  Opposite signs, both within the spread this protocol usually sees; no FPS change.
+- **One unexplained abort.** Run rb1-1 (fix on) reached Odyssey's title menu, then Eden was back
+  on its game list before recording; no logcat was saved. The next three fix-on runs (with a
+  logcat-on-abort guard) were clean. Not attributed to 0011, but watch for it.
+
+**Verdict.** A correctness/stability fix with no measured speed cost or gain. Moved to `patches/`
+on 2026-12-08 after a Claude self-review (upstream uses the same BR-only wrapper for
+`RB_UNKNOWN_8E09`); in the next release, not shipped yet.
+
 ## 2026-12-07: Opt-in build TUNED-v6eden: works as gated, small gain
 
 **What.** [`patches-exp/0010`](../patches-exp/0010-tu-opt-in-eden-broad-mutable-ubwc-on-adreno-a22.patch)

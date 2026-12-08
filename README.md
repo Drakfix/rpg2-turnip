@@ -34,6 +34,7 @@ GPU driver manager (in Eden: long-press the game → *GPU driver manager* → *I
 | [0003](patches/0003-tu-hash-ir3-shader-debug-into-cache-uuid.patch) hash `IR3_SHADER_DEBUG` into the cache UUID | Test plumbing only: compiler options can be A/B tested without stale cached shaders. No effect when unset. | — |
 | [0004](patches/0004-ir3-skip-opt-preamble-on-adreno-a22.patch) skip `nir_opt_preamble` | Stops hoisting uniform code into the shader preamble, which costs the A22 more than it saves (descriptor prefetch and early preamble are kept). | BOTW: 15.8 vs 17.5 Mcycles/frame with the pass, on par with the blob (15.3). |
 | [0005](patches/0005-vk-android-request-ubwc-swapchain-buffers.patch) UBWC swapchain buffers | Asks gralloc for compressed screen buffers (usage bit `0x10000000`) like Qualcomm's driver. With linear buffers the G2's rotated panel forces Android to composite the game on the GPU every frame. Idea: StevenMXZ; own implementation. `debug.mesa.android.ubwc.swapchain=0` disables it. | Odyssey 6.04 → 5.06 Mcycles/frame (−16%, below stock), BOTW 13.5 → 11.8 (−13%); `DEVICE/DEVICE` composition like stock. |
+| [0011](patches/0011-tu-a7xx-write-rb-static-regs-on-br-only.patch) render-backend registers on the BR thread only (**next build, not in v6**) | The GPU runs a rendering (BR) and a binning (BV) thread; Mesa wrote some render-backend registers from both, and the hardware rejects the BV copies, so the kernel logged `CP: AHB bus error` on every submit. Rendering was never wrong; this only stops the rejected writes. Found and first fixed by marlupatrocinio's turnip-a22 (their patch 0004); own port. `debug.mesa.tu.rb.br.only=0` disables it. | Bench: 20–50 AHB errors per run → 0, images bit-identical. Odyssey 2X: no change in GPU work per frame (16.12 vs 16.07 Mcycles). A stability fix, not a speed one. |
 | [0006](patches-exp/0006-tu-autotune-structural-gmem-rule-on-adreno-a22.patch) fixed GMEM/SYSMEM rule (**experimental, not in the builds**) | Render passes with several subpasses or a used resolve attachment go to GMEM, everything else stays in SYSMEM, with no per-frame switching. | Deferred-shading test −46%, MSAA resolve −50 to −60%, same image as SYSMEM. But no tested game triggers it (Eden, DXVK in GameNative, Dolphin, even with MSAA on), so it stays out of the builds. |
 
 All builds also use `-mcpu=cortex-a720+nosve` (the G2's CPU has no SVE), which cut
@@ -145,6 +146,8 @@ Community drivers I benchmarked against and studied for ideas (thank you!):
 - K11MCH1: [AdrenoToolsDrivers](https://github.com/K11MCH1/AdrenoToolsDrivers)
 - StevenMXZ's Turnip v27.0.0-R3 build carries Vauzi-17's "keep UBWC on mutable images" change
   ([Vauzi-17/710](https://github.com/Vauzi-17/710)), which led to the experimental patch 0007.
+- marlupatrocinio: [turnip-a22](https://github.com/marlupatrocinio/turnip-a22) (a22.5), a careful
+  G2 driver with Vulkan CTS runs. Its analysis of the `AHB bus error` on `RB_CCU_CNTL` led to patch 0011.
 - GameHub's "Rutabaga" Turnip builds, repackaged by The412Banner
   ([Nightlies](https://github.com/The412Banner/Nightlies/releases/tag/rutabaga-drivers)), tested on 2026-11-24.
 

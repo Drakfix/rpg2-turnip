@@ -1,0 +1,22 @@
+{
+ "label": "smo-v6rb-rb0-3",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 73.76666666666667,
+  "VulkanWorker": 35.73333333333333,
+  "CPUCore_0": 27.966666666666665,
+  "CPUCore_1": 11.266666666666667,
+  "CPUCore_2": 6.533333333333332,
+  "DSP_AudioRender": 3.433333333333333,
+  "AudioTrack": 2.9000000000000004,
+  "GPUFencingThrea": 2.533333333333333,
+  "HostTiming": 2.1,
+  "AudioRenderSyst": 1.9000000000000001,
+  "CPUCore_3": 1.7333333333333334,
+  "audio": 1.6333333333333335,
+  "NativeEmulation": 1.3666666666666665,
+  "miHoYo.Yuanshen": 1.2,
+  "nvservices": 1.0666666666666667
+ }
+}

@@ -1,0 +1,75 @@
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.cc b/src/freedreno/vulkan/tu_cmd_buffer.cc
+index 3a1fc0a6..3ce782aa 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.cc
++++ b/src/freedreno/vulkan/tu_cmd_buffer.cc
+@@ -31,6 +31,8 @@
+ #include "tu_tracepoints.h"
+ #include "tu_trace_bin_layout.h"
+ 
++#include "util/os_misc.h"
++
+ enum tu_cmd_buffer_status {
+    TU_CMD_BUFFER_STATUS_IDLE = 0,
+    TU_CMD_BUFFER_STATUS_ACTIVE = 1,
+@@ -2167,6 +2169,26 @@ tu_disable_draw_states(struct tu_cmd_buffer *cmd, struct tu_cs *cs)
+    cmd->state.dirty |= TU_CMD_DIRTY_DRAW_STATE;
+ }
+ 
++/* RPG2: on A7XX the CP runs a BR (render) and a BV (binning) thread, and
++ * tu_emit_bin_preamble() emits these static registers for both. BV cannot
++ * write render-backend (RB, 0x8e00-0x8eff) registers: every such write is
++ * rejected and the kernel logs "CP: AHB bus error ... 0x8e07" (RB_CCU_CNTL).
++ * BR's copy always lands, so the values were right all along; this only stops
++ * the rejected BV writes. Idea and first fix: marlupatrocinio/turnip-a22
++ * patch 0004 (independent port). TU_RB_BR_ONLY=0 (Android:
++ * `setprop debug.mesa.tu.rb.br.only 0`) restores the upstream behaviour.
++ */
++static bool
++tu_rb_static_regs_br_only(void)
++{
++   static int enabled = -1;
++   if (enabled < 0) {
++      const char *v = os_get_option("TU_RB_BR_ONLY");
++      enabled = !(v && v[0] == '0');
++   }
++   return enabled;
++}
++
+ template <chip CHIP>
+ static void
+ tu6_init_static_regs(struct tu_device *dev, struct tu_cs *cs)
+@@ -2189,12 +2211,18 @@ tu6_init_static_regs(struct tu_device *dev, struct tu_cs *cs)
+       if (TU_DEBUG(NO_CONCURRENT_UNRESOLVES))
+          unresolve_mode = CONCURRENT_UNRESOLVE_MODE_DISABLED;
+ 
++      const bool br_only = tu_rb_static_regs_br_only();
++      if (br_only)
++         tu_cond_exec_start(cs, CP_COND_REG_EXEC_0_MODE(THREAD_MODE) |
++                                CP_COND_REG_EXEC_0_BR);
+       tu_cs_emit_regs(cs, RB_CCU_CNTL(A7XX,
+          .gmem_fast_clear_disable =
+            !dev->physical_device->info->props.has_gmem_fast_clear,
+          .concurrent_resolve_mode = resolve_mode,
+          .concurrent_unresolve_mode = unresolve_mode,
+       ));
++      if (br_only)
++         tu_cond_exec_end(cs);
+    }
+ 
+    for (size_t i = 0; i < ARRAY_SIZE(phys_dev->info->magic_raw); i++) {
+@@ -2229,7 +2257,15 @@ tu6_init_static_regs(struct tu_device *dev, struct tu_cs *cs)
+             break;
+       }
+ 
++      const bool rb_br_only = CHIP == A7XX && magic_reg.reg >= 0x8e00 &&
++                              magic_reg.reg < 0x8f00 &&
++                              tu_rb_static_regs_br_only();
++      if (rb_br_only)
++         tu_cond_exec_start(cs, CP_COND_REG_EXEC_0_MODE(THREAD_MODE) |
++                                CP_COND_REG_EXEC_0_BR);
+       tu_cs_emit_write_reg(cs, magic_reg.reg, value);
++      if (rb_br_only)
++         tu_cond_exec_end(cs);
+    }
+ 
+    if (dev->physical_device->info->props.has_attachment_shading_rate) {

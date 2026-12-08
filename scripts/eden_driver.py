@@ -30,6 +30,7 @@ DRIVERS = {
     "v6rc2": r"v6rc2",                            # v6-rc1 patches on Mesa main ade68f7f4f
     "v6gm": r"v6g[mn]",                           # v6rc2 + patch 0006 (structural GMEM rule)
     "v6mu": r"v6m[uv]",                           # v6rc2 + patch 0007 (UBWC on mutable images)
+    "v6rb": r"v6rb",                              # v6 + patch 0011 (RB regs on BR only)
     "t30": r"T30",
     # Third-party builds studied 2026-11-20 (credit: their authors; see docs/FINDINGS.md)
     "turnipz": r"TurnipZ",                        # AlexSanz0902, TurnipZ 0.4.0
