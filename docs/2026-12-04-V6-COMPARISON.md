@@ -27,8 +27,9 @@ GPU load instead, as million GPU cycles per frame (lower is better: less heat an
 - Skyward: a repeat alternating v6 and R3 twice gave 5.4 vs 5.3 (2% apart), a tie.
 - Odyssey 2X numbers are from November 23-24 sessions (v6-rc2).
 - Shadow Generations and Skyward combine runs from December 4 and 7.
-- Odyssey is where R3 is clearly faster. On this GPU its extra compression also returns wrong
-  colors in a synthetic test (see FINDINGS, patch 0008).
+- Odyssey and Dragon Quest are where R3 is faster: it compresses more images. On this GPU that
+  returns wrong colors in a synthetic test (see FINDINGS, patch 0008). An Eden-only experimental
+  build with the same rule is released as TUNED v6 Eden (experimental).
 - Not tested: Far Cry 2, Trails in the Sky 2nd Chapter Demo.
 
 Raw runs and details: [FINDINGS.md](FINDINGS.md#2026-12-07-tuned-v6-vs-stock-t30-and-r3-remaining-games).

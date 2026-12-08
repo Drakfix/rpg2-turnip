@@ -20,6 +20,7 @@ GPU driver manager (in Eden: long-press the game → *GPU driver manager* → *I
 | Build | Mesa | Patches | State |
 |---|---|---|---|
 | **TUNED v6** (recommended) | main `ade68f7f4f` (27.0-devel) | 0001–0005 | v5 + compressed (UBWC) screen buffers on a newer Mesa: 13–16% less GPU work in Eden (Odyssey, BOTW). At 2X in Odyssey: 54 FPS vs 52 (v5) and 45 (T30). Matches Qualcomm's driver bit for bit in a 19-case image-format test. Same binary as v6-rc2. |
+| TUNED v6 Eden (experimental) | main `ade68f7f4f` (27.0-devel) | 0001–0005, [0010](patches-exp/0010-tu-opt-in-eden-broad-mutable-ubwc-on-adreno-a22.patch) | v6 plus R3-style extra compression, **only in Eden**; everywhere else it is v6. Not proven safe on this GPU, so pick it per game and go back to v6 if anything looks wrong. Dragon Quest Monsters +3% FPS, Odyssey (Metro) −9% GPU work. |
 | TUNED v5 | main `2b375c25fc` (27.0-devel) | 0001–0004 | Previous recommendation. 10–18% less GPU work per frame than v4, no BOTW terrain flicker, water no longer milky in Eden's Balanced mode. Use it if v6's screen buffers cause trouble in some app. |
 | TUNED v4 | main `2b375c25fc`, also a 26.3.0 build | 0001 (old `profiled` version), 0002 | Known issue: terrain flicker in BOTW. Kept for comparison. |
 | TUNED v6-rc1 / v6-rc2, v5rc / v5rc2 | — | — | Release candidates, superseded by v6 and v5. |
@@ -59,10 +60,24 @@ December 2026. Cells are **average FPS** (higher is better), except the GPU load
   v6 vs R3 in Skyward came out 2% apart.
 - **v6 trails in Dragon Quest Monsters:** R3 was about 9% and stock about 6% faster (two runs each).
 - AC Revelations is not limited by the GPU, so drivers can't separate much there.
-- R3 is clearly faster in Odyssey at 2X. It keeps more images compressed, and on this GPU that
-  returned wrong colors in an image-format test
+
+### Where R3 is faster, and why v6 is still the default
+
+v6 doesn't beat R3 in two games: **Odyssey at 2X** (~60 vs 54 FPS) and **Dragon Quest Monsters**
+(46.9 vs 43.1). I traced both to one thing: R3 keeps more of the images a game renders to
+compressed. Turning the same rule on in my build gives the same gain. But on the G2's GPU that rule
+returns **wrong colors or data** when a game reads such an image in another format:
+
+- In my 19-case image-format test, R3 gets 9 cases wrong; v6 matches Qualcomm's driver in all 19
   ([details](docs/FINDINGS.md#2026-12-04-patch-0008-fails-a-mutable-view-correctness-test-not-releasable)).
-  v6 matches Qualcomm's driver in all 19 cases of that test.
+- Logging Eden's own image use shows Odyssey, Dragon Quest and Shadow Generations doing exactly that
+  ([audit](docs/FINDINGS.md)). Odyssey and Dragon Quest happen to look fine; **Shadow Generations
+  shows a garbled screen on R3**, and Peanuts Native warns about R3 for striped pictures.
+- Everywhere else v6 matches or beats R3: BOTW +8%, Shadow Generations renders, Persona 5 Royal and
+  Skyward Sword are level.
+
+If you want the extra speed in Eden anyway, try **TUNED v6 Eden (experimental)**: the same rule,
+only in Eden and never on the image types that broke Shadow Generations.
 - **Known issue:** distant shadows flicker in Odyssey's Wooded Kingdom.
 
 Notes per game: [comparison page](docs/2026-12-04-V6-COMPARISON.md). Every run, including older

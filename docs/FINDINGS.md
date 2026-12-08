@@ -20,7 +20,9 @@ follow-up playtests.
 **What.** [`patches-exp/0010`](../patches-exp/0010-tu-opt-in-eden-broad-mutable-ubwc-on-adreno-a22.patch)
 on v6: 0008's broad rule, active only for Vulkan app "yuzu Emulator" outside Peanuts, never on
 storage, BGRA-order, aliased or external images. `debug.mesa.rpg2.broad.mutable.ubwc`: 0 off, 1 on
-everywhere. **Not proven safe** (see the Eden view audit), so opt-in only.
+everywhere. **Not proven safe** (see the Eden view audit), so opt-in only. Released 2026-12-08 as the
+experimental pre-release `v6-eden-exp` (rebuilt on Mesa `ade68f7f4f`; `tu_viewcheck` identical:
+[`viewcheck_v6eden_release_2026-12-08.txt`](../results/viewcheck_v6eden_release_2026-12-08.txt)).
 
 **Checks.**
 - `tu_viewcheck` (auto, not Eden): rule off, 0 failures, 19/19 hashes equal v6-rc2. Forced on:

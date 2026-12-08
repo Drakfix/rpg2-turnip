@@ -3,7 +3,7 @@
 Status: **Phase 1 done, gate failed** (2026-12-07): Odyssey, Dragon Quest and Shadow Generations
 write and read the same image in different layouts (FINDINGS, Eden view audit rounds 1-2).
 The fallback was built as an opt-in experiment instead: `patches-exp/0010`, TUNED-v6eden
-(FINDINGS, "Opt-in build TUNED-v6eden"). Kept experimental, not released. Revised after a Codex review
+(FINDINGS, "Opt-in build TUNED-v6eden"). Released as an experimental pre-release, `v6-eden-exp` (2026-12-08). Revised after a Codex review
 (`.handoff/replies/20261207-185859-ask-codex.md`, local).
 
 ## Why
