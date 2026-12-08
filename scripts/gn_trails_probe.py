@@ -30,9 +30,21 @@ def main():
     ap.add_argument("--label", required=True)
     ap.add_argument("--prop", action="append", default=[], help="key=value")
     ap.add_argument("--seconds", type=int, default=10)
+    ap.add_argument("--wait-s", type=int, default=0,
+                    help="record this many seconds after Play instead of waiting for the title menu "
+                         "by OCR (for runs where the screen is mostly black)")
     a = ap.parse_args()
     ev.pick_device()
     sh = ev.sh
+    try:
+        run(a, sh)
+    finally:                                 # never leave the game rendering
+        sh(f"am force-stop {PKG}")
+        for k in PROPS:
+            sh(f"setprop {k} ''")
+
+
+def run(a, sh):
     for k in PROPS:
         sh(f"setprop {k} ''")
     for kv in a.prop:
@@ -41,6 +53,7 @@ def main():
     sh(f"am force-stop {PKG}"); time.sleep(2)
     sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(9)
     def open_and_play(tag):
+        on_steam_tab = False
         for _ in range(4):                   # find the game's card, closing pop-ups
             lines = ocr(ev.shot(f"tp-{a.label}-{tag}lib"))
             if any("Enjoying GameNative" in t or "How did the game run" in t for *_, t in lines):
@@ -54,8 +67,12 @@ def main():
                 sh(f"input tap {x + w // 2} {max(y - 80, 200)}"); time.sleep(3)
                 break
             tab = [l for l in lines if re.match(r"(?i)steam \(\d+\)", l[4].strip())]
+            if tab and on_steam_tab:         # OCR can miss the title over the artwork:
+                sh("input tap 340 330"); time.sleep(3)   # the demo is the Steam tab's first card
+                break                        # (the page check below guards the Play tap)
             if tab:                          # the demo sits first in the Steam tab
                 x, y, w, h, _ = tab[0]; sh(f"input tap {x + w // 2} {y + h // 2}"); time.sleep(3)
+                on_steam_tab = True
                 continue
             time.sleep(3)
         else:
@@ -63,6 +80,9 @@ def main():
         if not re.search(r"Nihon Falcom|Compatibility", text(f"tp-{a.label}-{tag}page")):
             sys.exit("not on the game's page; nothing pressed")
         sh("input tap 203 523")              # Play
+        if a.wait_s:
+            time.sleep(a.wait_s)
+            return True
         t0 = time.time()
         while time.time() - t0 < 150:
             time.sleep(8)

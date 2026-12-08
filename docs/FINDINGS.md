@@ -68,6 +68,20 @@ mutable format lists). `TU_UBWC_INT8=1` / `debug.mesa.tu.ubwc.int8 1` restores u
 Raw: `results/com.miHoYo.Yuanshen/smo-v6c13-fix*-20261208-*.json`. Means: on 16.24, off 16.69
 Mcycles/frame (on 2.7% lower, runs overlap: neutral). No one-frame flashes either way.
 
+**Gamescope too.** The user noticed that on TUNED-v6i8, Trails under the Gamescope display server
+shows neither the overexposure nor the black-frame flicker. Counted with `scripts/gn_trails_probe.py`
+(10 s at the title menu, cooldown before each,
+[`20261208-gamescope-black-frames.txt`](../results/issue1/20261208-gamescope-black-frames.txt)):
+
+| Run (in order) | `FD_DEV_FEATURES` | Black frames |
+|---|---|---|
+| novar-1 | (none) | 0 / 599 |
+| hint0-1 | `enable_tp_ubwc_flag_hint=0` | 389 / 598 (65%), longest run 55 |
+| novar-2 | (none) | 0 / 599 |
+
+The flicker comes from the hint-off workaround (as on 2026-11-23), not from the driver build. With
+0013 the workaround is not needed, so Gamescope works as well.
+
 **Verdict.** Fixes the Trails overexposure with the hint left on, no measured cost in Eden.
 Moved to `patches/` on 2026-12-08 (Claude self-review; in the next release, not shipped yet). Still
 open: FauxVkTest Sponza curtain (not installed), a longer Trails session.

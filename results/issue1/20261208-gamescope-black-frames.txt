@@ -1,0 +1,6 @@
+# Trails in the Sky 2nd Chapter Demo, GameNative, display server Gamescope, driver TUNED-v6i8
+# (v6 + 0011 + 0012 + 0013), hint on by default. scripts/gn_trails_probe.py, 10 s screenrecord at the
+# title menu (novar-1 found by OCR; hint0-1 and novar-2 after a fixed 75 s wait), cooldown before each.
+BLACK gs-v6i8-novar-1 : frames=599 median_brightness=115.4 black_frames=0 dropouts=0 longest_run=0
+BLACK gs-v6i8-hint0-1 (FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=0): frames=598 median_brightness=0.0 black_frames=389 dropouts=55 longest_run=55
+BLACK gs-v6i8-novar-2 : frames=599 median_brightness=115.4 black_frames=0 dropouts=0 longest_run=0
