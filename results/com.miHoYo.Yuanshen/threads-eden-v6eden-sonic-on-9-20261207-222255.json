@@ -1,0 +1,21 @@
+{
+ "label": "eden-v6eden-sonic-on-9",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 69.7,
+  "GPU": 42.9,
+  "CPUCore_1": 37.666666666666664,
+  "CPUCore_2": 36.56666666666667,
+  "VulkanWorker": 19.933333333333334,
+  "HostTiming": 8.466666666666667,
+  "audio": 3.033333333333333,
+  "AudioTrack": 2.466666666666667,
+  "CPUCore_3": 2.533333333333333,
+  "VulkanPresent": 1.9333333333333333,
+  "GPUFencingThrea": 1.9666666666666668,
+  "nvservices": 1.2333333333333332,
+  "NativeEmulation": 2.066666666666667,
+  "miHoYo.Yuanshen": 1.0999999999999999
+ }
+}

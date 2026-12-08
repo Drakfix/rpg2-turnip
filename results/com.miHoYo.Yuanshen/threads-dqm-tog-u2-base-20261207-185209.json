@@ -1,0 +1,18 @@
+{
+ "label": "dqm-tog-u2-base",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 66.73333333333333,
+  "GPU": 53.53333333333333,
+  "CPUCore_2": 39.03333333333333,
+  "CPUCore_1": 38.26666666666667,
+  "VulkanWorker": 21.400000000000002,
+  "HostTiming": 3.3666666666666667,
+  "AudioTrack": 2.533333333333333,
+  "GPUFencingThrea": 2.0333333333333337,
+  "nvservices": 1.8,
+  "NativeEmulation": 1.3333333333333333,
+  "miHoYo.Yuanshen": 1.0999999999999999
+ }
+}

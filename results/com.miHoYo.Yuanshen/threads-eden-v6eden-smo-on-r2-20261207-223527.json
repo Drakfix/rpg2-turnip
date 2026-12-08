@@ -1,0 +1,22 @@
+{
+ "label": "eden-v6eden-smo-on-r2",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 94.83333333333333,
+  "VulkanWorker": 48.199999999999996,
+  "CPUCore_0": 36.6,
+  "CPUCore_1": 13.266666666666666,
+  "CPUCore_2": 7.833333333333333,
+  "DSP_AudioRender": 4.1000000000000005,
+  "GPUFencingThrea": 2.966666666666667,
+  "AudioTrack": 3.0,
+  "HostTiming": 2.6333333333333333,
+  "CPUCore_3": 2.1,
+  "AudioRenderSyst": 2.1,
+  "audio": 1.9333333333333333,
+  "NativeEmulation": 1.7000000000000002,
+  "miHoYo.Yuanshen": 1.3333333333333333,
+  "nvservices": 1.1666666666666667
+ }
+}

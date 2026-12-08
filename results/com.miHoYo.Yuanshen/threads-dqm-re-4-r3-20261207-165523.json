@@ -1,0 +1,18 @@
+{
+ "label": "dqm-re-4-r3",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 65.3,
+  "GPU": 54.76666666666667,
+  "CPUCore_1": 37.9,
+  "CPUCore_2": 35.666666666666664,
+  "VulkanWorker": 22.099999999999998,
+  "HostTiming": 3.4,
+  "AudioTrack": 2.433333333333333,
+  "GPUFencingThrea": 2.0,
+  "nvservices": 1.7333333333333334,
+  "NativeEmulation": 1.3333333333333333,
+  "miHoYo.Yuanshen": 1.0333333333333334
+ }
+}

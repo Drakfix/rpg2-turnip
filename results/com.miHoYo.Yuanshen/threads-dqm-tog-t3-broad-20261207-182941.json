@@ -1,0 +1,18 @@
+{
+ "label": "dqm-tog-t3-broad",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 65.63333333333333,
+  "GPU": 55.0,
+  "CPUCore_2": 37.63333333333333,
+  "CPUCore_1": 36.86666666666667,
+  "VulkanWorker": 22.633333333333336,
+  "HostTiming": 3.233333333333334,
+  "AudioTrack": 2.433333333333333,
+  "GPUFencingThrea": 2.266666666666667,
+  "nvservices": 1.8,
+  "NativeEmulation": 1.3666666666666665,
+  "miHoYo.Yuanshen": 1.0333333333333334
+ }
+}

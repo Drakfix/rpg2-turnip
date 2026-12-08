@@ -50,14 +50,15 @@ December 2026. Cells are **average FPS** (higher is better), except the GPU load
 | Persona 5 Royal | Peanuts Native, Shibuya | 53.7 | 54.7 | 49.8 | 53.5 |
 | Super Mario Odyssey, 2X | Eden, Wooded Kingdom | 54.0 | broken picture | 45.0 | **~60** |
 | Shadow Generations, 60 FPS patch | Eden, Rail Canyon entrance | **43.8** | black screen | 38.2 | garbled screen |
-| Dragon Quest Monsters, 60 FPS patch | Eden, Rosehill | 44.0 | 43.2 | 43.2 | 45.3 |
+| Dragon Quest Monsters, 60 FPS patch | Eden, Rosehill | 43.1 | 45.5 | 44.2 | **46.9** |
 | Assassin's Creed Revelations | GameNative, Constantinople | 43.1 | broken picture | 42.3 | not tested |
 | Skyward Sword HD: GPU load at 60 FPS, lower is better | Eden, Lanayru Sand Sea | 5.3 | 5.5 | 6.5 | 5.1 |
 
 - Mostly **one 30-second pass per driver** in one scene, so treat gaps of a few percent as ties.
-- Persona 5 Royal, Dragon Quest and Skyward are effectively level between v6 and the closest
-  drivers. A repeat of v6 vs R3 in Skyward came out 2% apart.
-- Dragon Quest and AC Revelations are not limited by the GPU, so drivers can't separate much there.
+- Persona 5 Royal and Skyward are effectively level between v6 and the closest drivers. A repeat of
+  v6 vs R3 in Skyward came out 2% apart.
+- **v6 trails in Dragon Quest Monsters:** R3 was about 9% and stock about 6% faster (two runs each).
+- AC Revelations is not limited by the GPU, so drivers can't separate much there.
 - R3 is clearly faster in Odyssey at 2X. It keeps more images compressed, and on this GPU that
   returned wrong colors in an image-format test
   ([details](docs/FINDINGS.md#2026-12-04-patch-0008-fails-a-mutable-view-correctness-test-not-releasable)).

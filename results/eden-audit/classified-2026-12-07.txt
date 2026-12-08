@@ -1,0 +1,32 @@
+== crystal-project: 30 audited image types, safe 63, view-created 30
+   RPG2AUDIT app="yuzu Emulator" engine="yuzu Emulator" process="com.miHoYo.Yuanshen"
+== dqm: 75 audited image types, cross-class 2, safe 170, view-created 77
+   RPG2AUDIT app="yuzu Emulator" engine="yuzu Emulator" process="com.miHoYo.Yuanshen"
+   cross-class   att_rp 1920x1080 R11G11B10_FLOAT as R8G8B8A8_SRGB extra=0x3
+   cross-class   desc_sampled 1920x1080 R11G11B10_FLOAT as R8G8B8A8_SRGB extra=0x1
+== skyward: 119 audited image types, safe 255, view-created 119
+   RPG2AUDIT app="yuzu Emulator" engine="yuzu Emulator" process="com.miHoYo.Yuanshen"
+== smo: 162 audited image types, cross-class 7, safe 475, view-created 169
+   RPG2AUDIT app="yuzu Emulator" engine="yuzu Emulator" process="com.miHoYo.Yuanshen"
+   cross-class   att_rp 1280x1440 R32_FLOAT as R11G11B10_FLOAT extra=0x3
+   cross-class   att_rp 2560x1440 R8G8B8A8_SRGB as R10G10B10A2_UNORM extra=0x3
+   cross-class   desc_sampled 2560x1440 R8G8B8A8_SRGB as R10G10B10A2_UNORM extra=0x1
+   cross-class   att_rp 640x720 R11G11B10_FLOAT as R8G8B8A8_UNORM extra=0x3
+   cross-class   desc_sampled 640x720 R11G11B10_FLOAT as R8G8B8A8_UNORM extra=0x1
+   cross-class   att_rp 640x720 R8G8B8A8_UNORM as R11G11B10_FLOAT extra=0x3
+   cross-class   desc_sampled 640x720 R8G8B8A8_UNORM as R11G11B10_FLOAT extra=0x1
+== sonic: 286 audited image types, cross-class 1, safe 717, view-created 287
+   RPG2AUDIT app="yuzu Emulator" engine="yuzu Emulator" process="com.miHoYo.Yuanshen"
+   cross-class   desc_storage 1280x720 R8G8B8A8_UNORM as R32_UINT extra=0x3
+TOTAL {'swapped-write': 0, 'cross-class': 10, 'swapped-read': 0, 'unknown-kind': 0}
+== crystal-project: 29 image signatures accessed, 0 mixed
+  dqm      1920x1080  R11G11B10_FLOAT        att_rp:R11G11B10_FLOAT, att_rp:R8G8B8A8_SRGB, buf2img:R11G11B10_FLOAT, desc_sampled:R11G11B10_FLOAT, desc_sampled:R8G8B8A8_SRGB
+== dqm: 75 image signatures accessed, 1 mixed
+== skyward: 118 image signatures accessed, 0 mixed
+  smo      1280x1440  R32_FLOAT              att_rp:R11G11B10_FLOAT, att_rp:R32_FLOAT, desc_sampled:R32_FLOAT
+  smo      2560x1440  R8G8B8A8_SRGB          att_rp:R10G10B10A2_UNORM, att_rp:R8G8B8A8_SRGB, desc_sampled:R10G10B10A2_UNORM, desc_sampled:R8G8B8A8_SRGB
+  smo      640x720    R11G11B10_FLOAT        att_rp:R11G11B10_FLOAT, att_rp:R8G8B8A8_UNORM, buf2img:R11G11B10_FLOAT, desc_sampled:R11G11B10_FLOAT, desc_sampled:R8G8B8A8_UNORM
+  smo      640x720    R8G8B8A8_UNORM         att_rp:R11G11B10_FLOAT, att_rp:R8G8B8A8_UNORM, buf2img:R8G8B8A8_UNORM, desc_sampled:R11G11B10_FLOAT, desc_sampled:R8G8B8A8_UNORM
+== smo: 161 image signatures accessed, 4 mixed
+  sonic    1280x720   R8G8B8A8_UNORM         att_rp:R8G8B8A8_UNORM, buf2img:R8G8B8A8_UNORM, desc_sampled:R8G8B8A8_UNORM, desc_storage:R32_UINT, desc_storage:R8G8B8A8_UNORM
+== sonic: 285 image signatures accessed, 1 mixed

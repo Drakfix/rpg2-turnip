@@ -1,0 +1,10 @@
+--------- beginning of main
+12-07 22:43:57.598 31704 32049 I TU      : RPG2: broad mutable compression ENABLED (mode auto, app "yuzu Emulator", process "com.miHoYo.Yuanshen")
+12-07 22:43:57.598 31704 32049 I TU      : RPG2: mutable layout retained 1280x720 PIPE_FORMAT_R8G8B8A8_UNORM views=0 first=0 second=0 explicit_swap=0 ubwc_candidate=1
+12-07 22:43:57.612 31704 32049 I TU      : RPG2: mutable layout retained 1920x1080 PIPE_FORMAT_R8G8B8A8_UNORM views=0 first=0 second=0 explicit_swap=0 ubwc_candidate=1
+12-07 22:43:57.641 31704 32049 I TU      : RPG2: mutable layout retained 1920x1080 PIPE_FORMAT_R8G8B8A8_UNORM views=0 first=0 second=0 explicit_swap=0 ubwc_candidate=1
+12-07 22:43:57.645 31704 32049 I TU      : RPG2: mutable layout retained 1920x1080 PIPE_FORMAT_R8G8B8A8_UNORM views=0 first=0 second=0 explicit_swap=0 ubwc_candidate=1
+12-07 22:43:57.674 31704 32049 I TU      : RPG2: mutable layout retained 1920x1080 PIPE_FORMAT_R8G8B8A8_UNORM views=0 first=0 second=0 explicit_swap=0 ubwc_candidate=1
+12-07 22:43:58.595 31704 32049 I TU      : RPG2: mutable layout retained 600x100 PIPE_FORMAT_ASTC_4x4_SRGB views=2 first=157 second=158 explicit_swap=0 ubwc_candidate=0
+12-07 22:43:58.595 31704 32049 I TU      : RPG2: mutable layout retained 1024x1024 PIPE_FORMAT_RGTC1_UNORM views=2 first=139 second=140 explicit_swap=0 ubwc_candidate=0
+12-07 22:43:58.596 31704 32049 I TU      : RPG2: mutable layout retained 960x540 PIPE_FORMAT_ASTC_4x4_SRGB views=2 first=157 second=158 explicit_swap=0 ubwc_candidate=0

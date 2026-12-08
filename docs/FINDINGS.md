@@ -15,6 +15,175 @@ follow-up playtests.
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
 
+## 2026-12-07: Opt-in build TUNED-v6eden: works as gated, small gain
+
+**What.** [`patches-exp/0010`](../patches-exp/0010-tu-opt-in-eden-broad-mutable-ubwc-on-adreno-a22.patch)
+on v6: 0008's broad rule, active only for Vulkan app "yuzu Emulator" outside Peanuts, never on
+storage, BGRA-order, aliased or external images. `debug.mesa.rpg2.broad.mutable.ubwc`: 0 off, 1 on
+everywhere. **Not proven safe** (see the Eden view audit), so opt-in only.
+
+**Checks.**
+- `tu_viewcheck` (auto, not Eden): rule off, 0 failures, 19/19 hashes equal v6-rc2. Forced on:
+  8 failures (0008: 9; the BGRA-base case is now excluded)
+  ([`viewcheck_v6eden_2026-12-07.txt`](../results/viewcheck_v6eden_2026-12-07.txt)).
+- Gate: ENABLED in Eden (`app "yuzu Emulator"`), disabled in Peanuts Native (Persona 5 Royal:
+  `app "nxnative"`, process `dev.nxnative.android.peanuts:game`) ([logs](../results/v6eden/)).
+- Pictures with the rule on: Dragon Quest, Odyssey (Metro) and **Shadow Generations** render
+  normally (R3 garbles Shadow Generations).
+
+**Speed** (one session, off/on alternated, cooldown before each run):
+
+| Game | Rule | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---|---|---:|---|---:|---|
+| Dragon Quest | off | 44.32 | 782 / 73% | 12.86 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-dqm-off-1-20261207-214845.json) |
+| Dragon Quest | **on** | 45.90 | 732 / 74% | 11.80 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-dqm-on-2-20261207-215229.json) |
+| Dragon Quest | off | 43.67 | 757 / 74% | 12.87 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-dqm-off-3-20261207-215620.json) |
+| Dragon Quest | **on** | 44.58 | 755 / 75% | 12.68 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-dqm-on-4-20261207-220036.json) |
+| Odyssey 2X, Metro Kingdom | off | 39.46 | 851 / 81% | 17.52 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-smo-off-r1-20261207-222944.json) |
+| Odyssey 2X, Metro Kingdom | **on** | 35.39 | 675 / 79% | 15.10 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-smo-on-r2-20261207-223525.json) |
+| Odyssey 2X, Metro Kingdom | off | 35.84 | 746 / 79% | 16.53 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-smo-off-r3-20261207-224056.json) |
+| Odyssey 2X, Metro Kingdom | **on** | 36.33 | 733 / 79% | 16.04 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-smo-on-r4-20261207-224637.json) |
+| Shadow Generations | **on** | 45.98 | 950 / 99% | 20.38 | [JSON](../results/com.miHoYo.Yuanshen/eden-v6eden-sonic-on-9-20261207-222254.json) |
+
+- Dragon Quest: +2.9% FPS, -5% GPU work (pairs -8% and -1.5%). It rained in run 2.
+- Odyssey: the save now resumes in Metro Kingdom (not Wooded), which is not GPU-limited (~80%
+  busy); FPS is level, GPU work -9% (pairs -14% and -3%). Two earlier "on" runs at a 30 FPS
+  cap were not paired and are left out.
+- **Smaller than 0008** in Dragon Quest (+6%, -14%). Either the exclusions (storage, BGRA) remove
+  some of the gain, or this session's weather and noise hide it; not separated.
+- Wooded Kingdom 2X, where 0008 gave +26%, could not be retested with the current save.
+
+## 2026-12-07: Eden view audit, round 2: the same images are written and read in different layouts
+
+**Question.** Are round 1's mixed accesses on single image instances? **Stop rule:** any image
+instance written in one bit layout and read in another fails the Eden-wide gate.
+
+**Tool.** `TUNED-v6audit2` (0009 extended): per image instance, it records the layouts each
+image is written and read in, in any order. Recording order was tried first and dropped: apps
+write descriptors before recording the draws that use them, so it reported nothing on the
+test's known failures. Order-free is conservative: an image fully redrawn in the new layout
+before it's read is also flagged. `tu_viewcheck`: 0 failures, 19/19 hashes equal to v6-rc2,
+and exactly the 5 cross-layout cases flagged
+([`viewcheck_audit2_2026-12-07.txt`](../results/viewcheck_audit2_2026-12-07.txt)).
+Same five Eden games and routine as round 1 ([logs](../results/eden-audit2/)).
+
+| Game | Image instances flagged | What |
+|---|---:|---|
+| Skyward Sword HD | 0 | |
+| Crystal Project | 0 | |
+| Dragon Quest Monsters | 1 | 1920x1080 R11G11B10_FLOAT, render passes alternate with R8G8B8A8_SRGB and load the other's content |
+| Super Mario Odyssey 2X | 8 | **2560x1440 R8G8B8A8_SRGB <-> R10G10B10A2_UNORM** (the target behind 0008's gain); four 1280x1440 R32_FLOAT <-> R11G11B10_FLOAT; four 640x720 R11G11B10_FLOAT <-> R8G8B8A8_UNORM |
+| Shadow Generations | 1 | 1280x720 R8G8B8A8_UNORM written by a compute shader as R32_UINT storage |
+
+- **The Eden-wide gate fails.** In three games, one image is written in one layout and loaded
+  or read in another. On a tiled/UBWC image that is exactly what `tu_viewcheck` shows breaking.
+- In Odyssey and Dragon Quest these are render passes switching layouts with load-op LOAD. If
+  each pass fully redraws the image, the old content is never really used, which would explain
+  why both look right on R3 and 0008. This audit can't prove it.
+- Shadow Generations' conflict is a storage (compute) write in another layout. That fits its
+  garbled screen on R3, but the link was not isolated.
+- **What remains:** (1) no change, v6 keeps the safe rule; (2) an opt-in experimental build
+  with 0008's rule in Eden only, minus images with storage usage, picked per game in Eden for
+  the games checked visually (Odyssey, Dragon Quest). Not provably safe, so not the default.
+
+## 2026-12-07: Eden view audit, round 1: Eden mixes bit layouts on the images 0008 compresses
+
+**Question.** Phase 1 of the [Eden-only compression design](2026-12-07-EDEN-SAFE-COMPRESSION-DESIGN.md):
+does Eden ever access the images 0008 would compress in a way that breaks on the A22? **Stop rule:**
+any cross-class or swapped-write access in a game fails the Eden-wide gate.
+
+**Tool.** `TUNED-v6audit` = v6 patches + [`patches-exp/0009`](../patches-exp/0009-tu-rpg2-view-audit-telemetry.patch):
+logging only, no layout change. In `tu_viewcheck` it gives 0 failures and the same 19 hashes as
+v6-rc2, and its log flags every failing case type
+([`viewcheck_audit_2026-12-07.txt`](../results/viewcheck_audit_2026-12-07.txt)).
+Classifier: `logs/design/classify_audit.py` (local).
+
+**Runs.** Eden reports `app="yuzu Emulator" engine="yuzu Emulator"`. Each game was loaded into
+gameplay, then 150 s of stick movement, camera and pause menus
+([logs and classification](../results/eden-audit/)). BOTW and Persona 5 Royal run in Peanuts
+Native, not Eden, so they are not part of this audit.
+
+| Game | Image signatures accessed | Swapped writes | Accessed in more than one bit layout |
+|---|---:|---:|---|
+| Skyward Sword HD | 118 | 0 | none |
+| Crystal Project | 29 | 0 | none |
+| Dragon Quest Monsters | 75 | 0 | 1920x1080 R11G11B10_FLOAT also rendered and sampled as R8G8B8A8_SRGB |
+| Super Mario Odyssey 2X | 161 | 0 | **2560x1440 R8G8B8A8_SRGB also rendered and sampled as R10G10B10A2_UNORM**; 640x720 R11G11B10_FLOAT <-> R8G8B8A8_UNORM (both ways); 1280x1440 R32_FLOAT rendered as R11G11B10_FLOAT |
+| Shadow Generations | 285 | 0 | 1280x720 R8G8B8A8_UNORM used as a storage image in R32_UINT |
+
+- No swapped (BGRA) writes anywhere, and no swapped reads.
+- **Cross-class accesses exist in three of five games**, including the 2560x1440 Odyssey target
+  that 0008's gain comes from. Under the design's rule this **fails the Eden-wide gate**.
+- **Caveat:** the audit groups by size + format, not by image instance. Eden's texture cache may
+  hold separate images of the same size, so some of these may be different images. And mixing
+  only breaks when content written in one layout is read in another; a target fully redrawn in
+  the new layout is fine. Neither is resolved by this round.
+
+## 2026-12-07: Dragon Quest Monsters, R3's lead is its broad mutable compression
+
+**Question.** Which of R3's known differences explains its 9% lead over v6 at Rosehill (section
+below)? **Stop rule:** one screening run per toggle; under 3% from the baseline is no effect,
+anything larger gets a repeat pair.
+
+**Why the GPU matters here although it is only ~75% busy:** in all eight recheck runs, frame time
+is GPU time per frame plus a fixed ~6 ms (v6 23.2 = 17.2 + 6.0 ms, R3 21.3 = 15.5 + 5.8 ms), and
+Eden's CPU threads are the same for all drivers. Frames wait on the GPU, so GPU time per frame
+sets the FPS.
+
+All runs use the `v6broad` binary (v6-rc2 patches + 0008, rule off unless its prop is 1), one
+session, same save spawn, cooldown before each run, 75 s settle, 30 samples. Startup logs
+confirmed each mode. GPU ms = busy / FPS.
+
+| Run | Toggle | FPS | GPU ms/frame | MHz | Mcycles/frame | Raw run |
+|---|---|---:|---:|---:|---:|---|
+| s1 | v6 (rule off) | 44.34 | 16.7 | 795 | 13.29 | [JSON](../results/com.miHoYo.Yuanshen/dqm-tog-s1-base-20261207-181347.json) |
+| t1 | `tu.autotune.algo=bandwidth` | 43.12 | 17.2 | 726 | 12.49 | [JSON](../results/com.miHoYo.Yuanshen/dqm-tog-t1-bw-20261207-181940.json) |
+| t2 | `ir3.shader.debug=optpreamble` | 43.10 | 17.2 | 749 | 12.91 | [JSON](../results/com.miHoYo.Yuanshen/dqm-tog-t2-optpre-20261207-182432.json) |
+| t3 | **0008 broad rule on** | 47.31 | 15.6 | 710 | 11.06 | [JSON](../results/com.miHoYo.Yuanshen/dqm-tog-t3-broad-20261207-182939.json) |
+| t4 | `android.ubwc.swapchain=0` | 44.06 | 17.1 | 824 | 14.08 | [JSON](../results/com.miHoYo.Yuanshen/dqm-tog-t4-noswapubwc-20261207-183444.json) |
+| t5 | v6 (rule off) | 44.20 | 16.9 | 755 | 12.73 | [JSON](../results/com.miHoYo.Yuanshen/dqm-tog-t5-base-20261207-184028.json) |
+| u1 | **0008 broad rule on** | 47.36 | 15.8 | 692 | 10.94 | [JSON](../results/com.miHoYo.Yuanshen/dqm-tog-u1-broad-20261207-184649.json) |
+| u2 | v6 (rule off) | 45.71 | 16.2 | 773 | 12.48 | [JSON](../results/com.miHoYo.Yuanshen/dqm-tog-u2-base-20261207-185207.json) |
+
+- **0008's broad rule:** 47.34 FPS against a 44.75 baseline mean (+5.8%), and **11.0 vs 12.8
+  Mcycles/frame (-14%)** in both pairs. That reproduces R3 (46.90 FPS, 12.1-12.4 Mcycles).
+- `bandwidth`, `optpreamble` and swapchain UBWC off: within 3% of the baseline, no effect.
+- **Conclusion:** R3's Dragon Quest lead comes from the same rule as its Odyssey lead. It is the
+  rule that fails `tu_viewcheck` (9 self-check failures), so it still can't ship for every app.
+  Two Eden games now gain from it, which strengthens the case for an Eden-only, proven-safe
+  opt-in (see the 0008 section).
+
+## 2026-12-07: Dragon Quest Monsters recheck, R3 leads and v6 is last
+
+**Question.** Do v6, stock, T30 and R3 differ at Rosehill with the 60 FPS patch? **Stop rule:** two
+runs per driver in one session, second round reversed; gaps under 3% or flipping between rounds
+are ties. Eden, same save spawn and camera, cooldown before every run, about 60 s settle,
+30 samples, bypass charging.
+
+| Run | Driver | FPS | GPU MHz / busy | Mcycles/frame | Raw run |
+|---:|---|---:|---|---:|---|
+| 1 | v6 | 42.93 | 764 / 73.7% | 13.10 | [JSON](../results/com.miHoYo.Yuanshen/dqm-re-1-v6-20261207-163957.json) |
+| 2 | stock | 45.06 | 824 / 75.6% | 13.81 | [JSON](../results/com.miHoYo.Yuanshen/dqm-re-2-stock-20261207-164413.json) |
+| 3 | T30 | 44.10 | 858 / 74.7% | 14.53 | [JSON](../results/com.miHoYo.Yuanshen/dqm-re-3-t30-20261207-164939.json) |
+| 4 | R3 | 46.65 | 805 / 72.1% | 12.44 | [JSON](../results/com.miHoYo.Yuanshen/dqm-re-4-r3-20261207-165522.json) |
+| 5 | R3 | 47.15 | 775 / 73.6% | 12.09 | [JSON](../results/com.miHoYo.Yuanshen/dqm-re-5-r3-20261207-170050.json) |
+| 6 | T30 | 44.38 | 860 / 75.8% | 14.71 | [JSON](../results/com.miHoYo.Yuanshen/dqm-re-6-t30-20261207-170639.json) |
+| 7 | stock | 46.03 | 831 / 74.5% | 13.44 | [JSON](../results/com.miHoYo.Yuanshen/dqm-re-7-stock-20261207-171247.json) |
+| 8 | v6 | 43.24 | 720 / 74.5% | 12.42 | [JSON](../results/com.miHoYo.Yuanshen/dqm-re-8-v6-20261207-171904.json) |
+
+| Driver | Mean FPS | vs v6 (round 1 / round 2) |
+|---|---:|---|
+| R3 | **46.90** | +8.7% / +9.0% |
+| Stock | 45.55 | +5.0% / +6.5% |
+| T30 | 44.24 | +2.7% / +2.6% (tie) |
+| v6 | 43.09 | |
+
+- R3 and stock are ahead of v6 in both rounds. This replaces the earlier single passes, which
+  looked like a tie.
+- Cause: R3's broad mutable compression (section above).
+- Rain was falling in runs 5 (R3) and 7 (stock), and some runs were still building shaders.
+  Both rounds still gave the same order.
+
 ## 2026-12-07: Skyward Sword HD, R3's lead over v6 does not hold up (A-B-A-B)
 
 **Question.** Is R3's 4% lower GPU work in Skyward (single runs on two days) real, and if so,

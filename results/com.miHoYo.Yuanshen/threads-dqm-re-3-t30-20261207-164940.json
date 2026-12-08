@@ -1,0 +1,18 @@
+{
+ "label": "dqm-re-3-t30",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "CPUCore_0": 66.9,
+  "GPU": 52.56666666666666,
+  "CPUCore_1": 40.63333333333333,
+  "CPUCore_2": 36.9,
+  "VulkanWorker": 21.599999999999998,
+  "HostTiming": 3.3666666666666667,
+  "AudioTrack": 2.533333333333333,
+  "GPUFencingThrea": 1.9333333333333333,
+  "nvservices": 1.7000000000000002,
+  "miHoYo.Yuanshen": 1.0666666666666667,
+  "NativeEmulation": 1.3333333333333333
+ }
+}

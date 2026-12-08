@@ -14,6 +14,8 @@ needs belongs here or in `docs/`, not in one agent's private memory.
 - Measurements are taken on the real device over wireless adb; results go to `results/`,
   conclusions to `docs/FINDINGS.md` (newest first), methodology in `docs/TESTING.md`.
 - Main test target: Eden (Switch emulator), installed under package `com.miHoYo.Yuanshen`.
+  Eden's library on the G2: Odyssey, Skyward Sword HD, Dragon Quest Monsters, Shadow Generations,
+  Crystal Project. **BOTW and Persona 5 Royal run in Peanuts Native**, not Eden.
 
 ## Hard rules (both agents, no exceptions)
 

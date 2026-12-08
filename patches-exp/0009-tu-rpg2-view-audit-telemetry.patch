@@ -1,0 +1,374 @@
+diff --git a/src/freedreno/vulkan/tu_clear_blit.cc b/src/freedreno/vulkan/tu_clear_blit.cc
+index 959c0d68..bc286ea1 100644
+--- a/src/freedreno/vulkan/tu_clear_blit.cc
++++ b/src/freedreno/vulkan/tu_clear_blit.cc
+@@ -2884,6 +2884,8 @@ tu_CmdBlitImage2(VkCommandBuffer commandBuffer,
+    VK_FROM_HANDLE(tu_cmd_buffer, cmd, commandBuffer);
+    VK_FROM_HANDLE(tu_image, src_image, pBlitImageInfo->srcImage);
+    VK_FROM_HANDLE(tu_image, dst_image, pBlitImageInfo->dstImage);
++   tu_rpg2_audit(src_image, dst_image->vk.format, pBlitImageInfo->filter, "blit_src");
++   tu_rpg2_audit(dst_image, src_image->vk.format, pBlitImageInfo->filter, "blit_dst");
+ 
+    for (uint32_t i = 0; i < pBlitImageInfo->regionCount; ++i) {
+       /* can't blit both depth and stencil at once with D32_S8
+@@ -3069,6 +3071,7 @@ tu_CmdCopyBufferToImage2(VkCommandBuffer commandBuffer,
+    VK_FROM_HANDLE(tu_cmd_buffer, cmd, commandBuffer);
+    VK_FROM_HANDLE(tu_image, dst_image, pCopyBufferToImageInfo->dstImage);
+    VK_FROM_HANDLE(tu_buffer, src_buffer, pCopyBufferToImageInfo->srcBuffer);
++   tu_rpg2_audit(dst_image, dst_image->vk.format, 0, "buf2img");
+ 
+    trace_start_copy_buffer_to_image(&cmd->trace, &cmd->cs, cmd, dst_image->vk.format);
+ 
+@@ -3290,6 +3293,7 @@ tu_CmdCopyImageToBuffer2(VkCommandBuffer commandBuffer,
+    VK_FROM_HANDLE(tu_cmd_buffer, cmd, commandBuffer);
+    VK_FROM_HANDLE(tu_image, src_image, pCopyImageToBufferInfo->srcImage);
+    VK_FROM_HANDLE(tu_buffer, dst_buffer, pCopyImageToBufferInfo->dstBuffer);
++   tu_rpg2_audit(src_image, src_image->vk.format, 0, "img2buf");
+ 
+    trace_start_copy_image_to_buffer(&cmd->trace, &cmd->cs, cmd, src_image->vk.format);
+ 
+@@ -3656,6 +3660,8 @@ tu_CmdCopyImage2(VkCommandBuffer commandBuffer,
+    VK_FROM_HANDLE(tu_cmd_buffer, cmd, commandBuffer);
+    VK_FROM_HANDLE(tu_image, src_image, pCopyImageInfo->srcImage);
+    VK_FROM_HANDLE(tu_image, dst_image, pCopyImageInfo->dstImage);
++   tu_rpg2_audit(src_image, dst_image->vk.format, 0, "copy_src");
++   tu_rpg2_audit(dst_image, src_image->vk.format, 0, "copy_dst");
+ 
+    trace_start_copy_image(&cmd->trace, &cmd->cs, cmd, src_image->vk.format,
+                           dst_image->vk.format);
+@@ -4106,6 +4112,8 @@ tu_CmdResolveImage2(VkCommandBuffer commandBuffer,
+    VK_FROM_HANDLE(tu_image, src_image, pResolveImageInfo->srcImage);
+    VK_FROM_HANDLE(tu_image, dst_image, pResolveImageInfo->dstImage);
+    struct tu_cs *cs = &cmd->cs;
++   tu_rpg2_audit(src_image, dst_image->vk.format, 0, "resolve_src");
++   tu_rpg2_audit(dst_image, src_image->vk.format, 0, "resolve_dst");
+ 
+    trace_start_resolve_image(&cmd->trace, &cmd->cs, cmd, src_image->vk.format,
+                              dst_image->vk.format);
+@@ -4492,6 +4500,7 @@ tu_CmdClearColorImage(VkCommandBuffer commandBuffer,
+ {
+    VK_FROM_HANDLE(tu_cmd_buffer, cmd, commandBuffer);
+    VK_FROM_HANDLE(tu_image, image, image_h);
++   tu_rpg2_audit(image, image->vk.format, 0, "clear_color_image");
+ 
+    trace_start_clear_color_image(&cmd->trace, &cmd->cs, cmd, image->vk.format);
+ 
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.cc b/src/freedreno/vulkan/tu_cmd_buffer.cc
+index 3a1fc0a6..1072f646 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.cc
++++ b/src/freedreno/vulkan/tu_cmd_buffer.cc
+@@ -7227,6 +7227,14 @@ tu_CmdBeginRenderPass2(VkCommandBuffer commandBuffer,
+          cmd->state.framebuffer->attachments[fb_idx];
+    }
+ 
++   for (unsigned i = 0; i < pass->user_attachment_count; i++) {
++      const struct tu_image_view *iv = cmd->state.attachments[i];
++      if (iv)
++         tu_rpg2_audit(iv->image, iv->vk.format,
++                       pass->attachments[i].load | (pass->attachments[i].store << 1),
++                       "att_rp");
++   }
++
+    if (pass->attachment_count) {
+       for (unsigned i = 0; i < MIN2(pRenderPassBegin->clearValueCount,
+                                     pass->user_attachment_count); i++) {
+@@ -7315,6 +7323,17 @@ tu_CmdBeginRendering(VkCommandBuffer commandBuffer,
+ {
+    VK_FROM_HANDLE(tu_cmd_buffer, cmd, commandBuffer);
+ 
++   for (uint32_t i = 0; i < pRenderingInfo->colorAttachmentCount; i++) {
++      const VkRenderingAttachmentInfo *a = &pRenderingInfo->pColorAttachments[i];
++      VK_FROM_HANDLE(tu_image_view, iv, a->imageView);
++      if (iv)
++         tu_rpg2_audit(iv->image, iv->vk.format,
++                       a->loadOp | (a->storeOp << 4), "att_dyn");
++      VK_FROM_HANDLE(tu_image_view, rv, a->resolveImageView);
++      if (rv)
++         tu_rpg2_audit(rv->image, rv->vk.format, a->resolveMode, "att_dyn_resolve");
++   }
++
+    tu_setup_dynamic_render_pass(cmd, pRenderingInfo);
+    tu_setup_dynamic_framebuffer(cmd, pRenderingInfo);
+ 
+diff --git a/src/freedreno/vulkan/tu_descriptor_set.cc b/src/freedreno/vulkan/tu_descriptor_set.cc
+index 83aceee8..1cc375ef 100644
+--- a/src/freedreno/vulkan/tu_descriptor_set.cc
++++ b/src/freedreno/vulkan/tu_descriptor_set.cc
+@@ -1227,6 +1227,11 @@ write_image_descriptor(uint32_t *dst,
+ 
+    VK_FROM_HANDLE(tu_image_view, iview, image_info->imageView);
+ 
++   tu_rpg2_audit(iview->image, iview->vk.format, descriptor_type,
++                 descriptor_type == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE ? "desc_storage" :
++                 descriptor_type == VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT ? "desc_input" :
++                 "desc_sampled");
++
+    if (descriptor_type == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE) {
+       memcpy(dst, iview->view.storage_descriptor, sizeof(iview->view.storage_descriptor));
+    } else {
+diff --git a/src/freedreno/vulkan/tu_image.cc b/src/freedreno/vulkan/tu_image.cc
+index 5babdee3..37e5c66b 100644
+--- a/src/freedreno/vulkan/tu_image.cc
++++ b/src/freedreno/vulkan/tu_image.cc
+@@ -14,6 +14,8 @@
+ #include "util/format/u_format.h"
+ #include "util/u_atomic.h"
+ #include "util/u_debug.h"
++#include "util/simple_mtx.h"
++#include "util/u_process.h"
+ #include "vk_android.h"
+ #include "vk_debug_utils.h"
+ #include "vk_util.h"
+@@ -189,6 +191,7 @@ tu_image_view_init(struct tu_device *device,
+    assert(iview->vk.format != VK_FORMAT_UNDEFINED);
+ 
+    iview->image = image;
++   tu_rpg2_audit(image, pCreateInfo->format, (uint32_t) iview->vk.usage, "view");
+ 
+    const struct fdl_layout *layouts[3];
+ 
+@@ -436,6 +439,211 @@ ubwc_possible(struct tu_device *device,
+  * formats that would normally be compatible (like R16), and so if we are
+  * trying to, for example, sample R16 as R8G8 we need to demote to linear.
+  */
++/* RPG2 view audit (patches-exp/0009). Telemetry only: no layout changes. Marks the
++ * mutable images that the broad rule of patch 0008 would keep tiled and compressed, and
++ * logs every distinct access to them (views, attachments, descriptors, copies, blits,
++ * clears, resolves). Round 2 also logs, per image instance, every pair of bit layouts in
++ * which the image is written and read. Off with RPG2_VIEW_AUDIT=0.
++ */
++static bool
++tu_rpg2_audit_enabled(void)
++{
++   static const bool enabled = [] {
++      bool on = debug_get_bool_option("RPG2_VIEW_AUDIT", true);
++      mesa_logi("RPG2AUDIT %s", on ? "enabled" : "disabled");
++      return on;
++   }();
++   return enabled;
++}
++
++static simple_mtx_t rpg2_audit_mtx = SIMPLE_MTX_INITIALIZER;
++static uint64_t rpg2_audit_seen[1 << 16];
++static uint32_t rpg2_audit_count;
++
++/* Returns true the first time a key is seen (open addressing, never removes). */
++static bool
++rpg2_audit_first(uint64_t key)
++{
++   key |= 1;
++   bool first = false;
++   simple_mtx_lock(&rpg2_audit_mtx);
++   if (rpg2_audit_count < ARRAY_SIZE(rpg2_audit_seen) / 2) {
++      uint32_t i = (uint32_t)(key ^ (key >> 29)) & (ARRAY_SIZE(rpg2_audit_seen) - 1);
++      while (rpg2_audit_seen[i] && rpg2_audit_seen[i] != key)
++         i = (i + 1) & (ARRAY_SIZE(rpg2_audit_seen) - 1);
++      if (!rpg2_audit_seen[i]) {
++         rpg2_audit_seen[i] = key;
++         rpg2_audit_count++;
++         first = true;
++      }
++   }
++   simple_mtx_unlock(&rpg2_audit_mtx);
++   return first;
++}
++
++static uint64_t
++rpg2_hash(uint64_t h, uint64_t v)
++{
++   for (int i = 0; i < 8; i++) {
++      h ^= (v >> (8 * i)) & 0xff;
++      h *= 0x100000001b3ull;
++   }
++   return h;
++}
++
++static const char *
++rpg2_fmt(VkFormat f)
++{
++   return util_format_name(vk_format_to_pipe_format(f));
++}
++
++/* Bit-layout class: block size plus channel sizes and types, ignoring channel order and
++ * UNORM/SNORM/SRGB. RGBA8 and BGRA8 match; RGBA8, R10G10B10A2, R11G11B10F, R32_UINT differ.
++ */
++static uint64_t
++rpg2_class(VkFormat f)
++{
++   enum pipe_format pf = vk_format_to_pipe_format(f);
++   const struct util_format_description *d = util_format_description(pf);
++   if (!d || d->block.width != 1 || d->block.height != 1)
++      return 0x8000000000000000ull | pf;
++   uint64_t k = d->block.bits;
++   for (unsigned i = 0; i < d->nr_channels; i++) {
++      const struct util_format_channel_description *c = &d->channel[i];
++      unsigned type = c->type == UTIL_FORMAT_TYPE_FLOAT ? 1 :
++                      c->pure_integer ? (c->type == UTIL_FORMAT_TYPE_SIGNED ? 3 : 4) :
++                      c->normalized ? 2 : 5;
++      k = k * 131 + c->size * 8 + type;
++   }
++   return k;
++}
++
++static bool
++rpg2_add(uint32_t *set, VkFormat fmt)
++{
++   for (int i = 0; i < 4; i++) {
++      if (set[i] && rpg2_class((VkFormat) set[i]) == rpg2_class(fmt))
++         return false;
++      if (!set[i]) {
++         set[i] = fmt;
++         return true;
++      }
++   }
++   return false;
++}
++
++/* Per image instance, order-free. Conflict = written in one bit layout and read in another.
++ * Conservative: a full overwrite before the read would be fine, but is also flagged.
++ */
++static void
++rpg2_track(struct tu_image *image, VkFormat fmt, const char *kind, bool rd, bool wr)
++{
++   bool added = false;
++   if (wr)
++      added |= rpg2_add(image->rpg2_wfmt, fmt);
++   if (rd)
++      added |= rpg2_add(image->rpg2_rfmt, fmt);
++   if (!added)
++      return;
++   for (int w = 0; w < 4 && image->rpg2_wfmt[w]; w++) {
++      for (int r = 0; r < 4 && image->rpg2_rfmt[r]; r++) {
++         VkFormat wf = (VkFormat) image->rpg2_wfmt[w], rf = (VkFormat) image->rpg2_rfmt[r];
++         if (rpg2_class(wf) == rpg2_class(rf))
++            continue;
++         uint64_t h = rpg2_hash(0x84222325cbf29ce4ull, image->id);
++         h = rpg2_hash(h, ((uint64_t) wf << 32) | rf);
++         if (rpg2_audit_first(h))
++            mesa_logi("RPG2AUDIT2 CONFLICT id=%llu %ux%u base=%s written=%s read=%s (by %s)",
++                      (unsigned long long) image->id, image->vk.extent.width,
++                      image->vk.extent.height, rpg2_fmt(image->vk.format),
++                      rpg2_fmt(wf), rpg2_fmt(rf), kind);
++      }
++   }
++}
++
++static void
++tu_rpg2_audit_mark(struct tu_device *device, struct tu_image *image,
++                   const VkImageFormatListCreateInfo *fmt_list, bool ubwc)
++{
++   if (!tu_rpg2_audit_enabled() ||
++       (uint32_t) device->physical_device->dev_id.chip_id != 0x43030b00u)
++      return;
++   image->rpg2_audit = true;
++
++   static bool named;
++   if (!named) {
++      named = true;
++      const struct vk_app_info *app = &device->instance->vk.app_info;
++      mesa_logi("RPG2AUDIT app=\"%s\" engine=\"%s\" process=\"%s\"",
++                app->app_name ? app->app_name : "(null)",
++                app->engine_name ? app->engine_name : "(null)",
++                util_get_process_name());
++   }
++
++   uint32_t n = fmt_list ? fmt_list->viewFormatCount : 0;
++   uint64_t h = rpg2_hash(0xcbf29ce484222325ull, 0x494d47);
++   h = rpg2_hash(h, image->vk.format);
++   h = rpg2_hash(h, ((uint64_t) image->vk.extent.width << 32) | image->vk.extent.height);
++   h = rpg2_hash(h, image->vk.usage);
++   for (uint32_t i = 0; i < n; i++)
++      h = rpg2_hash(h, fmt_list->pViewFormats[i]);
++   if (!rpg2_audit_first(h))
++      return;
++
++   char list[1024];
++   int len = 0;
++   list[0] = 0;
++   for (uint32_t i = 0; i < n && len < (int) sizeof(list) - 48; i++)
++      len += snprintf(list + len, sizeof(list) - len, "%s%s", i ? "," : "",
++                      rpg2_fmt(fmt_list->pViewFormats[i]));
++   mesa_logi("RPG2AUDIT image %ux%u %s usage=0x%x ubwc=%u list=%u[%s]",
++             image->vk.extent.width, image->vk.extent.height,
++             rpg2_fmt(image->vk.format), (unsigned) image->vk.usage, ubwc, n,
++             fmt_list ? list : "missing");
++}
++
++void
++tu_rpg2_audit(struct tu_image *image, VkFormat access, uint32_t extra,
++              const char *kind)
++{
++   if (!image || !image->rpg2_audit)
++      return;
++
++   VkFormat base = image->vk.format;
++   if (!strcmp(kind, "att_rp"))
++      rpg2_track(image, access, kind, extra & 1, extra & 2);
++   else if (!strcmp(kind, "att_dyn"))
++      rpg2_track(image, access, kind, (extra & 0xf) == VK_ATTACHMENT_LOAD_OP_LOAD,
++                 (extra >> 4) == VK_ATTACHMENT_STORE_OP_STORE);
++   else if (!strcmp(kind, "att_dyn_resolve"))
++      rpg2_track(image, access, kind, false, true);
++   else if (!strcmp(kind, "desc_sampled") || !strcmp(kind, "desc_input"))
++      rpg2_track(image, access, kind, true, false);
++   else if (!strcmp(kind, "desc_storage"))
++      rpg2_track(image, access, kind, true, true);
++   else if (!strcmp(kind, "copy_src") || !strcmp(kind, "img2buf") ||
++            !strcmp(kind, "resolve_src") || !strcmp(kind, "blit_src"))
++      rpg2_track(image, base, kind, true, false);
++   else if (!strcmp(kind, "copy_dst") || !strcmp(kind, "buf2img") ||
++            !strcmp(kind, "clear_color_image") || !strcmp(kind, "resolve_dst") ||
++            !strcmp(kind, "blit_dst"))
++      rpg2_track(image, base, kind, false, true);
++
++   uint64_t h = 0xcbf29ce484222325ull;
++   for (const char *c = kind; *c; c++)
++      h = rpg2_hash(h, (uint8_t) *c);
++   h = rpg2_hash(h, image->vk.format);
++   h = rpg2_hash(h, access);
++   h = rpg2_hash(h, extra);
++   h = rpg2_hash(h, ((uint64_t) image->vk.extent.width << 32) | image->vk.extent.height);
++   if (!rpg2_audit_first(h))
++      return;
++   mesa_logi("RPG2AUDIT access kind=%s img=%ux%u %s as=%s extra=0x%x",
++             kind, image->vk.extent.width, image->vk.extent.height,
++             rpg2_fmt(image->vk.format), rpg2_fmt(access), extra);
++}
++
++
+ static bool
+ format_list_reinterprets_r8g8_r16(enum pipe_format format, const VkImageFormatListCreateInfo *fmt_list)
+ {
+@@ -628,6 +836,9 @@ tu_image_init(struct tu_device *device, struct tu_image *image,
+             ubwc_enabled = false;
+             force_linear_tile = true;
+          } else if (!mutable_ubwc_fc) {
++            if (!format_list_reinterprets_r8g8_r16(
++                   vk_format_to_pipe_format(image->vk.format), fmt_list))
++               tu_rpg2_audit_mark(device, image, fmt_list, ubwc_enabled);
+             if (ubwc_enabled) {
+                if (fmt_list && fmt_list->viewFormatCount == 2) {
+                   perf_debug(
+diff --git a/src/freedreno/vulkan/tu_image.h b/src/freedreno/vulkan/tu_image.h
+index 28de9828..b44e4305 100644
+--- a/src/freedreno/vulkan/tu_image.h
++++ b/src/freedreno/vulkan/tu_image.h
+@@ -49,9 +49,18 @@ struct tu_image
+     * appear on an image that reaches a render pass.
+     */
+    uint64_t id;
++
++   /* RPG2 view audit: set on mutable images that patch 0008 would keep tiled/UBWC. */
++   bool rpg2_audit;
++   uint32_t rpg2_wfmt[4], rpg2_rfmt[4]; /* distinct bit layouts written / read (VkFormat) */
+ };
+ VK_DEFINE_NONDISP_HANDLE_CASTS(tu_image, vk.base, VkImage, VK_OBJECT_TYPE_IMAGE)
+ 
++/* RPG2 view audit: log each distinct way an audited image is accessed. */
++void
++tu_rpg2_audit(struct tu_image *image, VkFormat access, uint32_t extra,
++              const char *kind);
++
+ enum tu_image_id_mode {
+    /* Temporaries for memory-requirement queries: no identity, must never
+     * reach a render pass.
