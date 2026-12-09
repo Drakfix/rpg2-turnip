@@ -68,8 +68,23 @@ Eden, Super Mario Odyssey 2X (30 s + 20 s flicker capture, cooldown before each,
 | flushoff-2 | off | 30.0 | 659 | 74.3 | 16.31 | 0 |
 
 Means: on 16.01, off 16.08 Mcycles/frame: neutral, no flashes. **Verdict:** fixes the Sponza
-curtains at no measured cost. Moved to `patches/` on 2026-12-08 (Claude self-review); not in a
-release yet. Only Odyssey checked in Eden so far.
+curtains at no measured cost. Moved to `patches/` on 2026-12-08 (Claude self-review); released in
+TUNED v6.2 (library identical to the tested v6x14).
+
+**More games (2026-12-08).** Trails in the Sky 2nd Chapter Demo (GameNative, DXVK, Rolent save,
+`TU_EXEC_BARRIER_FLUSH` 1/0 in the container's Environment tab, 30 s, GPU-bound at 950 MHz):
+
+| Run (in order) | 0014 | FPS | busy % | Mcycles/frame |
+|---|---|---|---|---|
+| flushon-ab1 | on | 50.3 | 99.8 | 18.85 |
+| flushoff-ab1 | off | 50.5 | 99.8 | 18.80 |
+| flushon-ab2 | on | 50.4 | 99.8 | 18.83 |
+| flushoff-ab2 | off | 50.3 | 99.8 | 18.85 |
+
+Raw: `results/app.gamenative/trails-v6x14-flush*-20261208-*.json`. Identical: no cost in a DXVK game.
+Persona 5 Royal (Peanuts Native) could not be driven: the game ignored the old on-screen-controller
+presses, key events and touch at its network prompt (Peanuts' touch controller appears to be off);
+no P5R data.
 
 ## 2026-12-08: Issue #1 root cause: UBWC on R8G8B8A8_UINT with the TP flag hint on (patch 0013)
 
