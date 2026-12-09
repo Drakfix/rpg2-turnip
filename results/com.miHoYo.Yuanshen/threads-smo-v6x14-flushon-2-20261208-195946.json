@@ -1,0 +1,22 @@
+{
+ "label": "smo-v6x14-flushon-2",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 95.26666666666667,
+  "VulkanWorker": 49.66666666666668,
+  "CPUCore_0": 36.63333333333333,
+  "CPUCore_1": 13.466666666666667,
+  "CPUCore_2": 8.333333333333334,
+  "DSP_AudioRender": 4.366666666666666,
+  "AudioTrack": 3.033333333333333,
+  "GPUFencingThrea": 2.6666666666666665,
+  "HostTiming": 2.6333333333333333,
+  "AudioRenderSyst": 2.233333333333333,
+  "CPUCore_3": 2.1333333333333333,
+  "audio": 1.9666666666666668,
+  "NativeEmulation": 1.633333333333333,
+  "miHoYo.Yuanshen": 1.3,
+  "nvservices": 1.1333333333333333
+ }
+}

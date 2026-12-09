@@ -15,6 +15,62 @@ follow-up playtests.
 - CPU: 3× A520 (cores 0–2, 1.9 GHz), 4× A720 (3–6, 2.6 GHz), 1× X4 (7, 2.8 GHz). No SVE.
 - GPU governor `msm-adreno-tz`, 255–950 MHz; it cannot be pinned without root.
 
+## 2026-12-08: FauxVkTest Sponza curtain (issue #1 item 4): missing cache flush in SYSMEM (0001)
+
+**Setup.** FauxVkTest 1.36 (Google Play, `com.faux.vktest`), TUNED v6.1 imported in the app, Speed
+test (benchmark, 5 scenes x 3 rounds), screen recorded with the screen kept awake, frame at 26 s of
+the `pipeline_barriers` scene (Sponza, 1920x1080, barrier option "Bottom to top"). Toggles by
+`debug.mesa.*` props (a native app, so props reach the driver). The app's Samples entry for this
+scene cannot load `scenes/sponza/Sponza01.gltf`; only the benchmark has it.
+
+| Driver / props | Curtains | Benchmark (geomean) |
+|---|---|---|
+| v6.1, `tu.ubwc.int8 1` (v6 behaviour) | blocky | 8.16 ms |
+| v6.1 defaults (0013 on) | blocky | (not read) |
+| v6.1, `tu.debug noubwc` | blocky | 9.02 ms |
+| Qualcomm system driver | **clean** | 8.03 ms |
+| v6.1, every patch off by props (`trigwa,optpreamble`, `bandwidth`, swapchain 0, rb 0, int8 1) | **clean** | 7.53 ms |
+| v6.1, only 0002/0004 off (`trigwa,optpreamble`) | blocky | 8.16 ms |
+| v6.1, only 0001 off (`autotune.algo bandwidth`) | **clean** | 7.90 ms |
+| v6.1 defaults + `tu.debug flushall` | **clean** | 8.22 ms |
+
+Frames: `results/issue1/shots/sp_<tag>_26.png` (git-ignored).
+
+**Cause.** Patch 0001 (`prefer_sysmem`) renders this scene in SYSMEM. The scene separates its
+G-buffer pass and lighting pass with an execution-only barrier (BOTTOM_OF_PIPE -> TOP_OF_PIPE, no
+access masks), which does not ask the driver to make the colour writes visible. In GMEM the resolve
+hides that; in SYSMEM Turnip does not flush the colour cache (CCU) for such a barrier, so the next
+pass samples stale cache lines: the square blocks. `flushall` removes them at no measurable cost
+here. Strictly the app's barrier is insufficient, but Qualcomm's driver tolerates it.
+
+**Side note.** With 0001 off the benchmark is faster (7.90 vs 8.16 ms; all patches off 7.53): the
+issue reporter's `subpasses`/`pipeline_barriers` gap is SYSMEM on these subpass-heavy scenes.
+
+**Fix: [`patches/0014`](../patches/0014-tu-flush-on-execution-only-barriers-on-adreno-a22.patch).**
+On the A22, outside a render pass, a barrier whose source stages can write (graphics/compute) but
+that requests no write flush is treated as "colour/depth/shader writes -> shader reads", so the CCU
+gets flushed. `debug.mesa.tu.exec.barrier.flush 0` (`TU_EXEC_BARRIER_FLUSH=0`) restores upstream.
+Build TUNED-v6x14 = v6.1 + 0014: `tu_smoke` PASS, 0 AHB errors, `tu_viewcheck` 19/19, 0 failures.
+
+| FauxVkTest, v6x14 | Curtains | Benchmark |
+|---|---|---|
+| flush on (default) | **clean** | 8.16 ms |
+| flush off (`... 0`) | blocky | 8.17 ms |
+
+Eden, Super Mario Odyssey 2X (30 s + 20 s flicker capture, cooldown before each,
+`results/com.miHoYo.Yuanshen/smo-v6x14-flush*-20261208-*.json`):
+
+| Run (in order) | 0014 | FPS | GPU MHz | busy % | Mcycles/frame | flash events |
+|---|---|---|---|---|---|---|
+| flushon-1 | on | 29.9 | 638 | 74.4 | 15.87 | 0 |
+| flushoff-1 | off | 35.3 | 693 | 80.7 | 15.84 | 0 |
+| flushon-2 | on | 35.2 | 727 | 78.2 | 16.14 | 0 |
+| flushoff-2 | off | 30.0 | 659 | 74.3 | 16.31 | 0 |
+
+Means: on 16.01, off 16.08 Mcycles/frame: neutral, no flashes. **Verdict:** fixes the Sponza
+curtains at no measured cost. Moved to `patches/` on 2026-12-08 (Claude self-review); not in a
+release yet. Only Odyssey checked in Eden so far.
+
 ## 2026-12-08: Issue #1 root cause: UBWC on R8G8B8A8_UINT with the TP flag hint on (patch 0013)
 
 **Question.** Trails in the Sky 2nd Chapter Demo (GameNative, DXVK) shows blown-out white light

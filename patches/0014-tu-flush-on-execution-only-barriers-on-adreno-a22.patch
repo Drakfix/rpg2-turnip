@@ -1,0 +1,63 @@
+diff --git a/src/freedreno/vulkan/tu_cmd_buffer.cc b/src/freedreno/vulkan/tu_cmd_buffer.cc
+index 3ce782aa..d4143841 100644
+--- a/src/freedreno/vulkan/tu_cmd_buffer.cc
++++ b/src/freedreno/vulkan/tu_cmd_buffer.cc
+@@ -10567,6 +10567,30 @@ tu_CmdEndRendering2EXT(VkCommandBuffer commandBuffer,
+    }
+ }
+ 
++/* RPG2: execution-only barriers between render passes on the Adreno A22.
++ *
++ * A barrier like BOTTOM_OF_PIPE -> TOP_OF_PIPE with no access masks only
++ * orders execution; per spec it does not make earlier writes visible, so
++ * Turnip emits no cache flush. In GMEM the tile resolve hides that, but the
++ * A22 defaults to SYSMEM (patch 0001), where the next pass then samples stale
++ * CCU lines: FauxVkTest's pipeline_barriers scene (Sponza, "Bottom to top")
++ * shows square blocks on the curtains. Qualcomm's driver renders it cleanly.
++ * Treat such a barrier as "graphics/compute writes -> shader reads".
++ * TU_EXEC_BARRIER_FLUSH=0 (Android: debug.mesa.tu.exec.barrier.flush 0)
++ * restores upstream behaviour.
++ */
++static bool
++tu_rpg2_exec_barrier_flush(const struct tu_device *dev)
++{
++   static int enabled = -1;
++   if (enabled < 0) {
++      const char *v = os_get_option("TU_EXEC_BARRIER_FLUSH");
++      enabled = !(v && v[0] == '0');
++   }
++   return enabled &&
++          (dev->physical_device->dev_id.chip_id & 0xffffffffull) == 0x43030b00ull;
++}
++
+ void
+ tu_barrier(struct tu_cmd_buffer *cmd,
+            uint32_t dep_count,
+@@ -10689,6 +10713,27 @@ tu_barrier(struct tu_cmd_buffer *cmd,
+       }
+    }
+ 
++   if (!cmd->state.pass && !src_flags && tu_rpg2_exec_barrier_flush(cmd->device)) {
++      const VkPipelineStageFlags2 writing_stages =
++         VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT |
++         VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT |
++         VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT |
++         VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT |
++         VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT |
++         VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT |
++         VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
++      if ((srcStage & writing_stages) && dstStage) {
++         src_flags |= vk2tu_access(VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT |
++                                   VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
++                                   VK_ACCESS_2_SHADER_WRITE_BIT, 0,
++                                   VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, false, gmem,
++                                   cmd->device->vk.enabled_features.sparseResidencyAliased);
++         dst_flags |= vk2tu_access(VK_ACCESS_2_SHADER_READ_BIT, 0,
++                                   VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, false, gmem,
++                                   cmd->device->vk.enabled_features.sparseResidencyAliased);
++      }
++   }
++
+    bool by_region = false;
+    if (cmd->state.pass) {
+       const VkPipelineStageFlags2 framebuffer_space_stages =

@@ -1,0 +1,22 @@
+{
+ "label": "smo-v6x14-flushoff-2",
+ "samples": 6,
+ "interval": 5,
+ "threads": {
+  "GPU": 73.89999999999999,
+  "VulkanWorker": 35.9,
+  "CPUCore_0": 28.400000000000002,
+  "CPUCore_1": 11.266666666666667,
+  "CPUCore_2": 6.699999999999999,
+  "DSP_AudioRender": 3.466666666666667,
+  "AudioTrack": 2.9,
+  "GPUFencingThrea": 2.5,
+  "HostTiming": 2.1,
+  "AudioRenderSyst": 1.9000000000000001,
+  "CPUCore_3": 1.8333333333333337,
+  "audio": 1.6333333333333335,
+  "NativeEmulation": 1.3999999999999997,
+  "miHoYo.Yuanshen": 1.1333333333333333,
+  "nvservices": 1.0333333333333334
+ }
+}
